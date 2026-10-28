@@ -1,0 +1,21 @@
+{
+  "id": "p02_lasers",
+  "title": "P02 · Armadilha invertida",
+  "objective": "Desligue os lasers quando o sensor NÃO detectar PATCH.",
+  "concept": "Negação lógica",
+  "rule": "inverted_sensor",
+  "template": "if {condicao}:\n    desligar_lasers()",
+  "fields": [
+    {"key": "condicao", "label": "Condição", "options": ["sensor_ativo", "not sensor_ativo"], "default": "sensor_ativo"}
+  ],
+  "cases": [
+    {"sensor_ativo": true, "expected": false, "description": "Quando o sensor detecta PATCH, não desligue os lasers."},
+    {"sensor_ativo": false, "expected": true, "description": "Quando o sensor não detecta PATCH, desligue os lasers."}
+  ],
+  "hints": [
+    "Leia a palavra NÃO no objetivo.",
+    "O sensor desligado é representado por false.",
+    "A condição deve inverter o valor de sensor_ativo."
+  ],
+  "action": "lasers_desligados"
+}

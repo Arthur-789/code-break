@@ -1,0 +1,7 @@
+# Godot's imported assets and editor state
+.godot/
+*.tmp
+
+# Local builds and playtest notes
+build/
+tmp/
