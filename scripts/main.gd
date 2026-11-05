@@ -90,12 +90,12 @@ func _build_ui() -> void:
 	puzzle_ui.failed.connect(_on_puzzle_failed)
 	puzzle_ui.closed.connect(_on_terminal_closed)
 	hud_layer.add_child(puzzle_ui)
-	menu_overlay = _make_overlay("CODE//BREAK", "Um mundo corrompido. Um código para reescrevê-lo.\n\nA / D ou setas: mover     ESPAÇO: pular     E: interagir     ESC: pausar\n\nExplore, corrija as condições dos terminais e enfrente o Guardião do Firewall.", "INICIAR", _start_game)
+	menu_overlay = _make_overlay("CODE//BREAK", "Um mundo corrompido. Um código para reescrevê-lo.\n\nA / D ou setas: mover     ESPAÇO: pular     E: interagir     ESC: pausar\n\nResolva três fases básicas e depois enfrente o Guardião do Firewall.", "INICIAR", _start_game)
 	hud_layer.add_child(menu_overlay)
 	pause_overlay = _make_overlay("PAUSADO", "Sua tentativa no terminal fica preservada.\nVolte ao setor quando estiver pronto.", "CONTINUAR", _resume_game)
 	hud_layer.add_child(pause_overlay)
 	pause_overlay.hide()
-	victory_overlay = _make_overlay("SETOR RESTAURADO", "PATCH religou o núcleo da Malha.\n\nVocê usou lógica para reconstruir a ponte, desligar a armadilha e vencer o Guardião.", "JOGAR NOVAMENTE", _restart_game)
+	victory_overlay = _make_overlay("SETOR RESTAURADO", "PATCH religou o núcleo da Malha.\n\nVocê praticou variáveis, condicionais e loops; restaurou a ponte, desligou a armadilha e venceu o Guardião.", "JOGAR NOVAMENTE", _restart_game)
 	hud_layer.add_child(victory_overlay)
 	victory_overlay.hide()
 
@@ -187,12 +187,14 @@ func _start_game() -> void:
 	menu_overlay.hide()
 	player.enabled = true
 	_switch_music("explore")
-	_show_status("Encontre o primeiro terminal. O mundo reage às suas soluções.", 4.0)
+	_show_status("Fase 01: encontre o terminal de variáveis.", 4.0)
 	_update_hud()
 
 
 func _restart_game() -> void:
 	puzzle_manager = PuzzleManager.new()
+	for tutorial_id in ["t01_variaveis", "t02_condicionais", "t03_loops"]:
+		level.set_tutorial_complete(tutorial_id, false)
 	level.set_bridge_active(false)
 	level.set_lasers_active(true)
 	level.set_portal_active(false)
@@ -203,7 +205,7 @@ func _restart_game() -> void:
 	victory_overlay.hide()
 	game_started = true
 	_switch_music("explore")
-	_show_status("Setor reiniciado. Repare a ponte para avançar.", 3.0)
+	_show_status("Setor reiniciado. Comece pelas variáveis.", 3.0)
 	_update_hud()
 
 
@@ -220,6 +222,9 @@ func _process(delta: float) -> void:
 		return
 	if level.lasers_active and player.global_position.x > 2035.0 and player.global_position.x < 2145.0 and player.global_position.y > 435.0:
 		player.take_damage()
+	for drone_pos in level.get_drone_positions():
+		if player.global_position.distance_to(drone_pos) < 29.0:
+			player.take_damage()
 	if not checkpoint_reached and player.global_position.x >= 2320.0:
 		checkpoint_reached = true
 		checkpoint = Vector2(2370, 575)
@@ -262,7 +267,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _nearest_terminal() -> String:
-	if not level.bridge_active and player.global_position.distance_to(Level.TERMINAL_POSITIONS["p01_ponte"]) < 88.0:
+	var tutorial_order := ["t01_variaveis", "t02_condicionais", "t03_loops"]
+	for index in range(tutorial_order.size()):
+		var tutorial_id: String = tutorial_order[index]
+		if index > 0 and not bool(level.tutorial_complete[tutorial_order[index - 1]]):
+			break
+		if not bool(level.tutorial_complete[tutorial_id]) and player.global_position.distance_to(Level.TERMINAL_POSITIONS[tutorial_id]) < 78.0:
+			return tutorial_id
+	if bool(level.tutorial_complete["t03_loops"]) and not level.bridge_active and player.global_position.distance_to(Level.TERMINAL_POSITIONS["p01_ponte"]) < 88.0:
 		return "p01_ponte"
 	if level.lasers_active and player.global_position.distance_to(Level.TERMINAL_POSITIONS["p02_lasers"]) < 88.0:
 		return "p02_lasers"
@@ -288,6 +300,12 @@ func _on_puzzle_completed(action: String) -> void:
 		return
 	_play_sound("success")
 	match action:
+		"etapa_variaveis":
+			_show_status("Variável corrigida. A primeira passagem abriu!", 4.0)
+		"etapa_condicionais":
+			_show_status("Condição aprovada. A segunda passagem abriu!", 4.0)
+		"etapa_loops":
+			_show_status("Loop aprovado. Continue até a ponte!", 4.0)
 		"ponte_ativada":
 			_show_status("A ponte se materializou!", 4.0)
 		"lasers_desligados":
@@ -373,8 +391,14 @@ func _show_status(message: String, seconds: float) -> void:
 func _update_hud() -> void:
 	health_label.text = "PATCH  /  VIDA %d / 3" % player.health
 	energy_label.text = "ENERGIA  /  3 CÉLULAS"
-	energy_label.visible = not level.bridge_active or (boss.state != Boss.State.IDLE and boss.state != Boss.State.DEFEATED)
-	if not level.bridge_active:
+	energy_label.visible = bool(level.tutorial_complete["t03_loops"]) and (not level.bridge_active or (boss.state != Boss.State.IDLE and boss.state != Boss.State.DEFEATED))
+	if not bool(level.tutorial_complete["t01_variaveis"]):
+		objective_label.text = "FASE 01 / VARIÁVEIS · atribua carga"
+	elif not bool(level.tutorial_complete["t02_condicionais"]):
+		objective_label.text = "FASE 02 / CONDICIONAIS · abra a passagem"
+	elif not bool(level.tutorial_complete["t03_loops"]):
+		objective_label.text = "FASE 03 / LOOPS · repita a carga"
+	elif not level.bridge_active:
 		objective_label.text = "OBJETIVO  /  Restaure a ponte"
 	elif level.lasers_active:
 		objective_label.text = "OBJETIVO  /  Desligue os lasers"

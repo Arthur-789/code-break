@@ -14,10 +14,12 @@ var projectiles: Array[Dictionary] = []
 var attack_timer := 1.4
 var vulnerable_timer := 0.0
 var pulse := 0.0
+var hit_flash := 0.0
 
 
 func _process(delta: float) -> void:
 	pulse += delta
+	hit_flash = maxf(0.0, hit_flash - delta)
 	if state == State.IDLE or combat_paused:
 		queue_redraw()
 		return
@@ -78,6 +80,7 @@ func solve_round() -> bool:
 	if state != State.EDITING or segments <= 0:
 		return false
 	segments -= 1
+	hit_flash = 0.65
 	round_index += 1
 	state = State.VULNERABLE
 	vulnerable_timer = 1.25
@@ -94,6 +97,7 @@ func reset_encounter() -> void:
 	projectiles.clear()
 	attack_timer = 1.4
 	vulnerable_timer = 0.0
+	hit_flash = 0.0
 	combat_paused = false
 	queue_redraw()
 
@@ -106,21 +110,31 @@ func _fire_projectile() -> void:
 func _draw() -> void:
 	if state == State.DEFEATED:
 		draw_circle(Vector2(0, -58), 48.0 + sin(pulse * 7.0) * 6.0, Color("64e6de", 0.32))
+		for index in range(6):
+			var angle := pulse * 1.7 + index * TAU / 6.0
+			draw_circle(Vector2(cos(angle) * 58.0, -58 + sin(angle) * 38.0), 3.0, Color("80f4e8", 0.7))
 		return
 	var shield_color := Color("ef617f") if state == State.PROTECTED or state == State.EDITING else Color("5ce9dc")
+	var bob := sin(pulse * 2.6) * 3.5
+	var arm_swing := sin(pulse * 4.0) * 7.0
+	draw_set_transform(Vector2(0, bob))
 	draw_rect(Rect2(-60, -145, 120, 145), Color("17233b"))
-	draw_rect(Rect2(-48, -130, 96, 100), Color("35445c"))
+	draw_rect(Rect2(-48, -130, 96, 100), Color("d9f9f1") if hit_flash > 0.0 else Color("35445c"))
 	draw_rect(Rect2(-34, -110, 68, 56), Color("0d203a"))
-	draw_circle(Vector2(0, -82), 21, shield_color)
+	draw_circle(Vector2(0, -82), 21 + sin(pulse * 7.0) * 1.5, shield_color)
 	draw_circle(Vector2(0, -82), 10, Color("fff2c2"))
-	draw_rect(Rect2(-72, -106, 22, 65), Color("33415a"))
-	draw_rect(Rect2(50, -106, 22, 65), Color("33415a"))
+	draw_rect(Rect2(-72, -106 + arm_swing, 22, 65), Color("33415a"))
+	draw_rect(Rect2(50, -106 - arm_swing, 22, 65), Color("33415a"))
+	draw_rect(Rect2(-75, -55 + arm_swing, 27, 12), Color("e97791"))
+	draw_rect(Rect2(48, -55 - arm_swing, 27, 12), Color("e97791"))
 	draw_rect(Rect2(-37, -28, 28, 28), Color("28354e"))
 	draw_rect(Rect2(9, -28, 28, 28), Color("28354e"))
 	if state == State.PROTECTED or state == State.EDITING:
 		draw_arc(Vector2(0, -80), 82.0 + sin(pulse * 3.0) * 2.0, 0.0, TAU, 64, Color("e8547f", 0.8), 4.0)
+		draw_arc(Vector2(0, -80), 90.0, pulse * 1.4, pulse * 1.4 + PI * 0.65, 22, Color("ffc299", 0.8), 3.0)
 	for i in range(segments):
 		draw_rect(Rect2(-31 + i * 36, -165, 26, 10), Color("f8b46f"))
+	draw_set_transform(Vector2.ZERO)
 	for projectile in projectiles:
 		draw_circle(to_local(projectile.position), 10, Color("f26b78"))
 		draw_circle(to_local(projectile.position), 4, Color("ffddaf"))

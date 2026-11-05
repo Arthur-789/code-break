@@ -1,7 +1,11 @@
 extends RefCounted
 
 const Validator = preload("res://scripts/puzzle_validator.gd")
+const CodeRunner = preload("res://scripts/code_runner.gd")
 const PATHS := {
+	"t01_variaveis": "res://data/puzzles/t01_variaveis.json",
+	"t02_condicionais": "res://data/puzzles/t02_condicionais.json",
+	"t03_loops": "res://data/puzzles/t03_loops.json",
 	"p01_ponte": "res://data/puzzles/p01_ponte.json",
 	"p02_lasers": "res://data/puzzles/p02_lasers.json",
 	"p03_escudo": "res://data/puzzles/p03_escudo.json",
@@ -10,6 +14,7 @@ const PATHS := {
 
 var puzzles: Dictionary = {}
 var drafts: Dictionary = {}
+var code_drafts: Dictionary = {}
 var attempts: Dictionary = {}
 var solved: Dictionary = {}
 
@@ -42,6 +47,25 @@ func get_draft(puzzle_id: String) -> Dictionary:
 
 func save_draft(puzzle_id: String, answer: Dictionary) -> void:
 	drafts[puzzle_id] = answer.duplicate()
+
+
+func get_code_draft(puzzle_id: String, language: String) -> String:
+	return String(code_drafts.get(puzzle_id + ":" + language, ""))
+
+
+func save_code_draft(puzzle_id: String, language: String, source: String) -> void:
+	code_drafts[puzzle_id + ":" + language] = source
+
+
+func submit_code(puzzle_id: String, language: String, source: String) -> Dictionary:
+	if not puzzles.has(puzzle_id):
+		return {"passed": false, "results": [], "feedback": "Desafio indisponível."}
+	save_code_draft(puzzle_id, language, source)
+	attempts[puzzle_id] = int(attempts.get(puzzle_id, 0)) + 1
+	var result: Dictionary = CodeRunner.validate(puzzles[puzzle_id], language, source)
+	if result.passed:
+		solved[puzzle_id] = true
+	return result
 
 
 func submit(puzzle_id: String, answer: Dictionary) -> Dictionary:

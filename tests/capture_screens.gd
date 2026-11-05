@@ -13,6 +13,11 @@ func _run() -> void:
 	root.add_child(game)
 	game._start_game()
 	await _capture("res://tmp/screenshots/level.png")
+	game._open_terminal("t01_variaveis")
+	await _capture("res://tmp/screenshots/tutorial_guided.png")
+	game.puzzle_ui._set_code_mode()
+	await _capture("res://tmp/screenshots/tutorial_code.png")
+	game.puzzle_ui.close()
 	game.player.global_position = Vector2(620, 575)
 	game._open_terminal("p01_ponte")
 	await _capture("res://tmp/screenshots/puzzle.png")
@@ -25,6 +30,10 @@ func _run() -> void:
 	await _capture("res://tmp/screenshots/boss.png")
 	game._open_terminal("p03_nucleo")
 	await _capture("res://tmp/screenshots/p03_nucleo.png")
+	game.music_player.stop()
+	game.queue_free()
+	await process_frame
+	await create_timer(0.2).timeout
 	quit()
 
 

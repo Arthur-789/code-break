@@ -4,6 +4,9 @@
   "objective": "Dispare apenas com escudo desligado E pelo menos 3 células de energia.",
   "concept": "Condição composta",
   "rule": "boss_combined",
+  "code_kind": "condition",
+  "code_context": "Falta a condição do if. Combine escudo desligado e energia suficiente.",
+  "code_examples": {"Python": "not escudo_ativo and energia >= 3", "JavaScript": "!escudo_ativo && energia >= 3", "C": "!escudo_ativo && energia >= 3", "Java": "!escudo_ativo && energia >= 3"},
   "template": "if ({condicao}) and energia {operador} {minimo}:\n    disparar_mecanismo()",
   "fields": [
     {"key": "condicao", "label": "Escudo", "options": ["escudo_ativo", "not escudo_ativo"], "default": "escudo_ativo"},

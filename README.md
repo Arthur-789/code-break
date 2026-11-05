@@ -1,6 +1,6 @@
 # CODE//BREAK
 
-Protótipo jogável de plataforma 2D para a disciplina de Desenvolvimento de Jogos. PATCH repara uma fase da Malha ao resolver condições lógicas em terminais. A primeira entrega implementa o Setor 01, P01, P02 e o desafio P03 em duas rodadas contra o Guardião do Firewall.
+Protótipo jogável de plataforma 2D para a disciplina de Desenvolvimento de Jogos. PATCH repara a Malha ao resolver desafios em terminais. O percurso começa com três fases básicas (variáveis, condicionais e loops) e continua pelo Setor 01, com ponte, lasers e Guardião do Firewall.
 
 ## Rodar
 
@@ -16,13 +16,16 @@ Para refazer o executável, instale os templates de exportação da mesma versã
 
 ## Percurso
 
-1. Encontre o terminal da ponte e monte uma comparação que aceite 3 ou mais células.
-2. Atravesse a ponte, pule o vão e corrija a condição da armadilha para desligar os lasers.
-3. Ative o checkpoint antes da arena.
-4. Acesse o terminal do chefe duas vezes: primeiro resolva uma condição simples, depois combine escudo e energia.
-5. Após a derrota do Guardião, caminhe até o portal.
+1. Resolva os três terminais iniciais para abrir passagens: atribuição de variável, condição de vidas e contagem de um loop.
+2. Encontre o terminal da ponte e monte uma comparação que aceite 3 ou mais células.
+3. Atravesse a ponte, evite os drones e o vão, e corrija a condição da armadilha para desligar os lasers.
+4. Ative o checkpoint antes da arena.
+5. Acesse o terminal do chefe duas vezes: primeiro resolva uma condição simples, depois combine escudo e energia.
+6. Após a derrota do Guardião, caminhe até o portal.
 
-Os terminais param o combate. Tentativas erradas não causam dano, mostram um caso que falhou e liberam dicas progressivas. Fechar e reabrir preserva a edição. Os fragmentos escolhidos são validados contra casos predefinidos; não há execução de código do jogador.
+Cada terminal oferece **Fragmentos** (seleção guiada) e **Escrever código**. No segundo modo, escolha Python, JavaScript, C ou Java, digite o trecho pedido e pressione **Executar**. Os casos mostram valores esperados e obtidos. A tentativa é preservada separadamente por desafio e linguagem. Erros não causam dano; dicas progressivas continuam disponíveis.
+
+O modo escrito aceita um subconjunto didático de cada linguagem: atribuição numérica, comparações, negação, conjunção e cabeçalho de loop com incremento. A execução é uma interpretação restrita e determinística dentro do jogo. Ela não compila programas completos, não chama runtimes externos e não executa comandos arbitrários. O texto do terminal indica qual trecho deve ser escrito.
 
 ## Estrutura
 
@@ -30,7 +33,8 @@ Os terminais param o combate. Tentativas erradas não causam dano, mostram um ca
 - `scripts/main.gd`: fluxo da partida, HUD, menus, interação e checkpoint.
 - `scripts/player_controller.gd`: movimento, salto, vida e recuperação.
 - `scripts/level_01.gd`: graybox, colisões, terminais, ponte e lasers.
-- `scripts/boss_controller.gd`: estados e projéteis do Guardião.
+- `scripts/boss_controller.gd`: estados, animação e projéteis do Guardião.
+- `scripts/code_runner.gd`: validação e interpretação restrita dos trechos nas quatro linguagens.
 - `scripts/puzzle_manager.gd`, `scripts/puzzle_validator.gd`, `scripts/puzzle_ui.gd`: dados, testes e interface dos desafios.
 - `scripts/world_action_dispatcher.gd`: efeitos permitidos no mundo após validação.
 - `data/puzzles/*.json`: objetivos, campos guiados, casos, dicas e ações.

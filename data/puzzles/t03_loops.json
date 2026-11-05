@@ -1,0 +1,19 @@
+{
+  "id": "t03_loops",
+  "title": "FASE 03 · Loops",
+  "objective": "Repita a carga exatamente limite vezes, começando com i em 0.",
+  "concept": "Repetição e contagem",
+  "rule": "intro_loop",
+  "code_kind": "loop",
+  "code_context": "Escreva o cabeçalho do loop. A ação de carga já está no corpo.",
+  "code_examples": {"Python": "for i in range(0, limite):", "JavaScript": "for (let i = 0; i < limite; i++) {", "C": "for (int i = 0; i < limite; i++) {", "Java": "for (int i = 0; i < limite; i++) {"},
+  "fields": [{"key": "fim", "label": "Parada", "options": ["<", "<=", ">"], "default": "<="}],
+  "template": "i = 0\nwhile i {fim} limite:\n    carregar(); i += 1",
+  "cases": [
+    {"limite": 1, "expected": 1, "description": "Limite 1 deve executar 1 vez."},
+    {"limite": 3, "expected": 3, "description": "Limite 3 deve executar 3 vezes."},
+    {"limite": 5, "expected": 5, "description": "Limite 5 deve executar 5 vezes."}
+  ],
+  "hints": ["Comece no índice 0.", "O último índice executado é limite - 1.", "Use i < limite e incremente i a cada repetição."],
+  "action": "etapa_loops"
+}

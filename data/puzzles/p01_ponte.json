@@ -4,6 +4,9 @@
   "objective": "Ative a ponte quando houver pelo menos 3 células de energia.",
   "concept": "Comparação e valor mínimo",
   "rule": "threshold",
+  "code_kind": "condition",
+  "code_context": "Falta a condição do if. Escreva quando a ponte deve ligar, usando celulas.",
+  "code_examples": {"Python": "celulas >= 3", "JavaScript": "celulas >= 3", "C": "celulas >= 3", "Java": "celulas >= 3"},
   "template": "if celulas {operador} {minimo}:\n    ativar_ponte()",
   "fields": [
     {"key": "operador", "label": "Operador", "options": [">=", ">", "=="], "default": ">="},

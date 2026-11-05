@@ -4,6 +4,9 @@
   "objective": "Abra a janela de ataque somente quando o escudo estiver desligado.",
   "concept": "Condição simples",
   "rule": "shield_open",
+  "code_kind": "condition",
+  "code_context": "Falta a condição do if. Escreva quando o escudo está desligado.",
+  "code_examples": {"Python": "not escudo_ativo", "JavaScript": "!escudo_ativo", "C": "!escudo_ativo", "Java": "!escudo_ativo"},
   "template": "if {condicao}:\n    abrir_janela_de_ataque()",
   "fields": [
     {"key": "condicao", "label": "Condição", "options": ["escudo_ativo", "not escudo_ativo"], "default": "escudo_ativo"}

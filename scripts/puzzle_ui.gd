@@ -14,7 +14,16 @@ var title_label: Label
 var objective_label: Label
 var concept_label: Label
 var code_label: Label
+var guided_box: VBoxContainer
 var fields_box: VBoxContainer
+var mode_guided_button: Button
+var mode_code_button: Button
+var code_box: VBoxContainer
+var language_choice: OptionButton
+var code_context_label: Label
+var code_edit: TextEdit
+var code_mode := false
+var language := "Python"
 var cases_label: Label
 var result_label: Label
 var hint_label: Label
@@ -35,8 +44,8 @@ func _ready() -> void:
 	shade.size = size
 	add_child(shade)
 	var panel := PanelContainer.new()
-	panel.position = Vector2(170, 35)
-	panel.size = Vector2(940, 650)
+	panel.position = Vector2(150, 20)
+	panel.size = Vector2(980, 680)
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color("101b34")
 	panel_style.border_color = Color("55d8d3")
@@ -47,26 +56,37 @@ func _ready() -> void:
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 28)
 	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 22)
-	margin.add_theme_constant_override("margin_bottom", 22)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
 	panel.add_child(margin)
 	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 11)
+	stack.add_theme_constant_override("separation", 5)
 	margin.add_child(stack)
 	title_label = _make_label(30, Color("75eee4"))
 	stack.add_child(title_label)
 	objective_label = _make_label(20, Color("f0f6ff"))
 	objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	objective_label.custom_minimum_size.x = 850
 	stack.add_child(objective_label)
 	concept_label = _make_label(16, Color("a5b7d1"))
 	stack.add_child(concept_label)
+	var modes := HBoxContainer.new()
+	stack.add_child(modes)
+	mode_guided_button = _make_button("FRAGMENTOS", Color("287d86"))
+	mode_guided_button.pressed.connect(_set_guided_mode)
+	modes.add_child(mode_guided_button)
+	mode_code_button = _make_button("ESCREVER CÓDIGO", Color("43536e"))
+	mode_code_button.pressed.connect(_set_code_mode)
+	modes.add_child(mode_code_button)
+	guided_box = VBoxContainer.new()
+	stack.add_child(guided_box)
 	var code_panel := PanelContainer.new()
 	var code_style := StyleBoxFlat.new()
 	code_style.bg_color = Color("081225")
 	code_style.set_corner_radius_all(6)
 	code_panel.add_theme_stylebox_override("panel", code_style)
-	code_panel.custom_minimum_size.y = 104
-	stack.add_child(code_panel)
+	code_panel.custom_minimum_size.y = 88
+	guided_box.add_child(code_panel)
 	var code_margin := MarginContainer.new()
 	code_margin.add_theme_constant_override("margin_left", 18)
 	code_margin.add_theme_constant_override("margin_top", 12)
@@ -75,18 +95,40 @@ func _ready() -> void:
 	code_margin.add_child(code_label)
 	fields_box = VBoxContainer.new()
 	fields_box.add_theme_constant_override("separation", 7)
-	stack.add_child(fields_box)
+	guided_box.add_child(fields_box)
+	code_box = VBoxContainer.new()
+	code_box.add_theme_constant_override("separation", 5)
+	stack.add_child(code_box)
+	language_choice = OptionButton.new()
+	language_choice.custom_minimum_size = Vector2(230, 34)
+	for name in ["Python", "JavaScript", "C", "Java"]:
+		language_choice.add_item(name)
+	language_choice.item_selected.connect(_on_language_selected)
+	code_box.add_child(language_choice)
+	code_context_label = _make_label(16, Color("a7c4d5"))
+	code_context_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	code_context_label.custom_minimum_size.x = 850
+	code_box.add_child(code_context_label)
+	code_edit = TextEdit.new()
+	code_edit.custom_minimum_size.y = 105
+	code_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	code_edit.add_theme_font_size_override("font_size", 19)
+	code_edit.text_changed.connect(_on_code_changed)
+	code_box.add_child(code_edit)
 	cases_label = _make_label(15, Color("a7c4d5"))
 	cases_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cases_label.custom_minimum_size.y = 56
+	cases_label.custom_minimum_size.x = 850
+	cases_label.custom_minimum_size.y = 48
 	stack.add_child(cases_label)
 	result_label = _make_label(17, Color("e6bd87"))
 	result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	result_label.custom_minimum_size.y = 70
+	result_label.custom_minimum_size.x = 850
+	result_label.custom_minimum_size.y = 60
 	stack.add_child(result_label)
 	hint_label = _make_label(16, Color("bde8da"))
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint_label.custom_minimum_size.y = 44
+	hint_label.custom_minimum_size.x = 850
+	hint_label.custom_minimum_size.y = 36
 	stack.add_child(hint_label)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -135,10 +177,14 @@ func open_puzzle(puzzle_manager: RefCounted, new_id: String) -> void:
 	if puzzle.is_empty():
 		return
 	answer = manager.get_draft(new_id)
+	code_mode = false
 	hint_stage = 0
 	title_label.text = String(puzzle.get("title", "Terminal"))
 	objective_label.text = String(puzzle.get("objective", ""))
 	concept_label.text = "CONCEITO  /  " + String(puzzle.get("concept", ""))
+	code_context_label.text = String(puzzle.get("code_context", "Escreva somente a expressão que falta na condição."))
+	language_choice.select(["Python", "JavaScript", "C", "Java"].find(language))
+	code_edit.text = manager.get_code_draft(puzzle_id, language)
 	for child in fields_box.get_children():
 		fields_box.remove_child(child)
 		child.queue_free()
@@ -167,18 +213,25 @@ func open_puzzle(puzzle_manager: RefCounted, new_id: String) -> void:
 	for test_case in puzzle.get("cases", []):
 		summaries.append(_case_summary(test_case))
 	cases_label.text = "CASOS DE TESTE  /  " + "   •   ".join(summaries)
-	result_label.text = "Altere os fragmentos e execute os testes. Erros não custam vida."
+	result_label.text = "Escolha fragmentos ou escreva código. Execute os testes; erros não custam vida."
 	hint_label.text = ""
 	execute_button.disabled = false
 	hint_button.visible = int(manager.attempts.get(puzzle_id, 0)) > 0
 	continue_button.hide()
 	_update_code_preview()
+	_set_guided_mode()
 	show()
 
 
 func _case_summary(test_case: Dictionary) -> String:
 	var state := ""
-	if test_case.has("celulas"):
+	if test_case.has("vidas"):
+		state = "%d vidas" % int(test_case.vidas)
+	elif test_case.has("limite"):
+		state = "limite %d" % int(test_case.limite)
+	elif test_case.has("energia") and not test_case.has("escudo_ativo"):
+		state = "energia %d" % int(test_case.energia)
+	elif test_case.has("celulas"):
 		state = "%d células" % int(test_case.celulas)
 	elif test_case.has("energia"):
 		state = "escudo %s + %d energia" % ["ligado" if bool(test_case.escudo_ativo) else "desligado", int(test_case.energia)]
@@ -186,7 +239,48 @@ func _case_summary(test_case: Dictionary) -> String:
 		state = "sensor %s" % ("ativo" if bool(test_case.sensor_ativo) else "inativo")
 	else:
 		state = "escudo %s" % ("ligado" if bool(test_case.escudo_ativo) else "desligado")
-	return state + (" → ativa" if bool(test_case.get("expected", false)) else " → não ativa")
+	var expected: Variant = test_case.get("expected", false)
+	if typeof(expected) == TYPE_INT or typeof(expected) == TYPE_FLOAT:
+		return state + " → %d" % int(expected)
+	return state + (" → ativa" if bool(expected) else " → não ativa")
+
+
+func _set_guided_mode() -> void:
+	code_mode = false
+	guided_box.show()
+	code_box.hide()
+	_paint_mode_button(mode_guided_button, true)
+	_paint_mode_button(mode_code_button, false)
+	result_label.text = "Escolha os fragmentos e execute os casos de teste."
+
+
+func _set_code_mode() -> void:
+	code_mode = true
+	guided_box.hide()
+	code_box.show()
+	_paint_mode_button(mode_guided_button, false)
+	_paint_mode_button(mode_code_button, true)
+	result_label.text = "Escreva o trecho na linguagem escolhida e execute os casos de teste."
+	code_edit.grab_focus()
+
+
+func _paint_mode_button(button: Button, active: bool) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("287d86") if active else Color("293650")
+	style.set_corner_radius_all(5)
+	button.add_theme_stylebox_override("normal", style)
+	button.add_theme_color_override("font_color", Color("f4ffff") if active else Color("bdccdf"))
+
+
+func _on_language_selected(index: int) -> void:
+	manager.save_code_draft(puzzle_id, language, code_edit.text)
+	language = language_choice.get_item_text(index)
+	code_edit.text = manager.get_code_draft(puzzle_id, language)
+
+
+func _on_code_changed() -> void:
+	if manager != null and not puzzle_id.is_empty():
+		manager.save_code_draft(puzzle_id, language, code_edit.text)
 
 
 func _on_option_selected(index: int, key: String, choice: OptionButton) -> void:
@@ -203,7 +297,13 @@ func _update_code_preview() -> void:
 
 
 func _on_execute() -> void:
-	var result: Dictionary = manager.submit(puzzle_id, answer)
+	var result: Dictionary = manager.submit_code(puzzle_id, language, code_edit.text) if code_mode else manager.submit(puzzle_id, answer)
+	if not result.get("results", []).is_empty():
+		var case_results: Array[String] = []
+		for index in range(result.results.size()):
+			var case_result: Dictionary = result.results[index]
+			case_results.append(("✓ " if bool(case_result.passed) else "✕ ") + _case_summary(puzzle.cases[index]) + " (obtido: " + str(case_result.actual) + ")")
+		cases_label.text = "TESTES  /  " + "   •   ".join(case_results)
 	if result.passed:
 		result_label.add_theme_color_override("font_color", Color("8cf4d4"))
 		result_label.text = "✓ Todos os casos passaram. A mudança no mundo foi aplicada!"
@@ -213,7 +313,7 @@ func _on_execute() -> void:
 		completed.emit(String(puzzle.get("action", "")))
 	else:
 		result_label.add_theme_color_override("font_color", Color("ffc59b"))
-		result_label.text = "✕ Um caso falhou: " + String(result.get("feedback", "")) + "\nAjuste a condição e tente outra vez."
+		result_label.text = "✕ " + String(result.get("feedback", "")) + "\nAjuste o trecho e tente outra vez."
 		hint_button.show()
 		failed.emit()
 
@@ -223,6 +323,8 @@ func _on_hint() -> void:
 	if hints.is_empty():
 		return
 	hint_label.text = "DICA %d  /  %s" % [hint_stage + 1, String(hints[mini(hint_stage, hints.size() - 1)])]
+	if code_mode and hint_stage >= hints.size() - 1:
+		hint_label.text += "  Exemplo: " + String(puzzle.get("code_examples", {}).get(language, ""))
 	hint_stage = mini(hint_stage + 1, hints.size() - 1)
 
 
@@ -230,5 +332,6 @@ func close() -> void:
 	if not visible:
 		return
 	manager.save_draft(puzzle_id, answer)
+	manager.save_code_draft(puzzle_id, language, code_edit.text)
 	hide()
 	closed.emit()

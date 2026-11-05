@@ -4,6 +4,8 @@ Status: proposta de trabalho baseada no GDD v0.1 e na conversa de concepção. R
 
 Estado em 27/10/2026: o graybox jogável foi implementado em Godot 4.7.2, com P01/P02/P03, chefe, checkpoint, HUD, menus, áudio sintetizado e pacote portátil para Windows. As regras e integrações principais têm testes automatizados. As duas rodadas de playtest com pessoas continuam pendentes; seus resultados devem orientar o GDD v0.2 e o polimento.
 
+Atualização em 05/11/2026: o escopo foi ampliado a pedido da equipe. O jogo inclui três etapas introdutórias de variáveis, condicionais e loops, editor de trechos em Python, JavaScript, C e Java por interpretação restrita, além de animações procedurais de PATCH, drones e Guardião. A seção "Fora da primeira entrega" abaixo registra apenas a delimitação original do MVP; o estado atual está descrito no README.
+
 ## 1. Objetivo da primeira entrega
 
 Produzir um *vertical slice* jogável de 12 a 18 minutos no PC, em Godot 4 e GDScript: uma fase (Setor 01), três desafios guiados, um chefe em duas rodadas, checkpoints, telas de início e fim e feedback contextual. A experiência precisa mostrar que resolver uma condição muda imediatamente o mundo ou o combate.

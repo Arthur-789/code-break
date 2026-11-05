@@ -8,8 +8,16 @@ Marque OK, falhou ou não testado e registre o que aconteceu. Faça pelo menos u
 
 | Passo | Resultado esperado | Estado / observação |
 | --- | --- | --- |
-| Iniciar pelo menu | PATCH aparece com vida 3/3 e objetivo da ponte. | |
+| Iniciar pelo menu | PATCH aparece com vida 3/3 e objetivo da fase de variáveis. | |
 | Mover, parar e pular | Controle previsível; segundo vão pode ser pulado. | |
+| Resolver Fase 01 | Variável `carga` recebe energia + 2; primeira barreira abre. | |
+| Resolver Fase 02 | Condição de vidas abre a segunda barreira. | |
+| Resolver Fase 03 | Loop executa `limite` vezes; terceira barreira abre. | |
+| Trocar modo e linguagem | Fragmentos e editor escrito funcionam em Python, JavaScript, C e Java. | |
+| Digitar trecho errado | Sintaxe inválida ou caso reprovado gera feedback; nenhum dano ou ação no mundo. | |
+| Fechar/reabrir editor escrito | Rascunho permanece por desafio e linguagem. | |
+| Aproximar-se de drones | Drones patrulham; contato tira vida; salto permite evitá-los. | |
+| Observar animações | PATCH tem corrida, salto, pouso, piscar e dano; drones e Guardião têm movimento. | |
 | Acessar P01 e errar | Um caso de teste falha; vida não diminui; ponte permanece desligada. | |
 | Fechar/reabrir P01 | Escolhas anteriores permanecem. | |
 | Resolver P01 | Ponte aparece e passa a ter colisão. | |
@@ -21,7 +29,7 @@ Marque OK, falhou ou não testado e registre o que aconteceu. Faça pelo menos u
 | Resolver primeira rodada | Um segmento é removido; chefe volta ao estado protegido. | |
 | Resolver segunda rodada | Último segmento é removido; portal abre. | |
 | Entrar no portal | Tela de encerramento aparece. | |
-| Jogar novamente | Ponte, lasers, chefe, portal e checkpoint voltam ao estado inicial. | |
+| Jogar novamente | Três barreiras, ponte, lasers, chefe, portal e checkpoint voltam ao estado inicial. | |
 | Pausar e retomar | Movimento e projéteis param e retornam. | |
 
 ## Playtest de Game Design

@@ -4,6 +4,9 @@
   "objective": "Desligue os lasers quando o sensor NÃO detectar PATCH.",
   "concept": "Negação lógica",
   "rule": "inverted_sensor",
+  "code_kind": "condition",
+  "code_context": "Falta a condição do if. Escreva quando o sensor NÃO está ativo.",
+  "code_examples": {"Python": "not sensor_ativo", "JavaScript": "!sensor_ativo", "C": "!sensor_ativo", "Java": "!sensor_ativo"},
   "template": "if {condicao}:\n    desligar_lasers()",
   "fields": [
     {"key": "condicao", "label": "Condição", "options": ["sensor_ativo", "not sensor_ativo"], "default": "sensor_ativo"}
