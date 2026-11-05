@@ -1,52 +1,84 @@
 # CODE//BREAK
 
-Protótipo jogável de plataforma 2D para a disciplina de Desenvolvimento de Jogos. PATCH repara a Malha ao resolver desafios em terminais. O percurso começa com três fases básicas (variáveis, condicionais e loops) e continua pelo Setor 01, com ponte, lasers e Guardião do Firewall.
+CODE//BREAK é um protótipo jogável de plataforma 2D feito em **Godot 4.7.2**. Você controla PATCH, atravessa uma Malha digital corrompida e resolve desafios de programação em terminais para alterar o cenário e derrotar o Guardião do Firewall.
 
-## Rodar
+O projeto foi criado para a disciplina de Desenvolvimento de Jogos. O [GDD v0.1](<GDD_CODE_BREAK_v0.1 (1).pdf>) registra a concepção original; o [GDD v0.2](docs/GDD_v0.2.md) descreve a versão atual. O [plano de desenvolvimento e testes](PLANO_INICIAL.md) registra os próximos passos.
 
-1. Abra esta pasta com **Godot 4.7.2** (versão padrão, GDScript).
-2. Execute a cena principal com **F6** ou o projeto com **F5**.
-3. Use **A/D** ou setas para mover, **Espaço** para pular, **E** para acessar terminais e **Esc** para pausar, voltar ou fechar um terminal.
+## Jogar
 
-Resolução de referência: 1280 × 720. O projeto utiliza o renderizador GL Compatibility. Cenário e personagens são desenhados por código; as oito faixas e efeitos sonoros são sintetizados por `tools/generate_audio.py`.
+1. Instale o editor **Godot 4.7.2** padrão, com suporte a GDScript.
+2. Clone o repositório e importe `project.godot` no Godot.
+3. Pressione **F5** para iniciar o projeto ou **F6** para executar `scenes/main.tscn`.
 
-Para uma demonstração sem instalar o editor, extraia `build/CODE-BREAK-Windows-x64.zip` e execute `CODE-BREAK.exe` mantendo o `.pck` na mesma pasta. O pacote é gerado localmente e fica fora do controle de versão.
+O jogo usa resolução de referência **1280 × 720** e o renderizador **GL Compatibility**. Não exige Python, Java, Node.js ou compilador C instalado para jogar.
 
-Para refazer o executável, instale os templates de exportação da mesma versão do Godot e use o preset **Windows Desktop** do projeto. Pela linha de comando: `godot --headless --path . --export-release "Windows Desktop" build/CODE-BREAK.exe`.
+| Controle | Ação |
+| --- | --- |
+| `A` / `D` ou setas | Mover PATCH |
+| `Espaço` | Pular |
+| `E` | Acessar um terminal próximo |
+| `Esc` | Pausar, retomar ou fechar o terminal |
 
-## Percurso
+### Percurso atual
 
-1. Resolva os três terminais iniciais para abrir passagens: atribuição de variável, condição de vidas e contagem de um loop.
-2. Encontre o terminal da ponte e monte uma comparação que aceite 3 ou mais células.
-3. Atravesse a ponte, evite os drones e o vão, e corrija a condição da armadilha para desligar os lasers.
-4. Ative o checkpoint antes da arena.
-5. Acesse o terminal do chefe duas vezes: primeiro resolva uma condição simples, depois combine escudo e energia.
-6. Após a derrota do Guardião, caminhe até o portal.
+1. **Fase 01 — Variáveis:** atribua um valor a `carga` e abra a primeira barreira.
+2. **Fase 02 — Condicionais:** compare o número de vidas para abrir a segunda barreira.
+3. **Fase 03 — Loops:** controle a contagem de repetições e abra a terceira barreira.
+4. **P01 — Ponte:** faça a ponte aparecer com a quantidade certa de células.
+5. **P02 — Lasers:** corrija a lógica do sensor para desligar a armadilha. Evite os drones e os vãos no caminho.
+6. **P03 — Guardião:** resolva duas condições para remover os segmentos do chefe e alcançar o portal.
 
-Cada terminal oferece **Fragmentos** (seleção guiada) e **Escrever código**. No segundo modo, escolha Python, JavaScript, C ou Java, digite o trecho pedido e pressione **Executar**. Os casos mostram valores esperados e obtidos. A tentativa é preservada separadamente por desafio e linguagem. Erros não causam dano; dicas progressivas continuam disponíveis.
+O checkpoint antes da arena preserva as passagens já abertas quando PATCH morre. Reiniciar pelo menu devolve o setor ao estado inicial.
 
-O modo escrito aceita um subconjunto didático de cada linguagem: atribuição numérica, comparações, negação, conjunção e cabeçalho de loop com incremento. A execução é uma interpretação restrita e determinística dentro do jogo. Ela não compila programas completos, não chama runtimes externos e não executa comandos arbitrários. O texto do terminal indica qual trecho deve ser escrito.
+## Terminais de programação
 
-## Estrutura
+Cada desafio oferece dois modos:
 
-- `scenes/main.tscn`: cena de entrada.
-- `scripts/main.gd`: fluxo da partida, HUD, menus, interação e checkpoint.
-- `scripts/player_controller.gd`: movimento, salto, vida e recuperação.
-- `scripts/level_01.gd`: graybox, colisões, terminais, ponte e lasers.
-- `scripts/boss_controller.gd`: estados, animação e projéteis do Guardião.
-- `scripts/code_runner.gd`: validação e interpretação restrita dos trechos nas quatro linguagens.
-- `scripts/puzzle_manager.gd`, `scripts/puzzle_validator.gd`, `scripts/puzzle_ui.gd`: dados, testes e interface dos desafios.
-- `scripts/world_action_dispatcher.gd`: efeitos permitidos no mundo após validação.
-- `data/puzzles/*.json`: objetivos, campos guiados, casos, dicas e ações.
-- `tests/test_game.gd`: testes automatizados das regras e integrações principais.
+- **Fragmentos:** escolha partes do código em uma lista e execute os casos de teste.
+- **Escrever código:** selecione **Python, JavaScript, C ou Java**, digite o trecho pedido e pressione **Executar**. O terminal mostra quais casos passaram e os valores esperados e obtidos.
 
-## Testes
+O rascunho escrito é guardado separadamente por desafio e linguagem enquanto a partida está aberta. Uma tentativa errada não causa dano nem altera o cenário. As dicas aparecem após a primeira tentativa.
 
-Com o executável Godot disponível no PATH:
+O modo escrito interpreta um **subconjunto didático** dessas linguagens: atribuição numérica, comparação, negação, conjunção e cabeçalho de loop com incremento. Ele valida o trecho dentro do jogo, sem compilar programas completos nem executar comandos externos. O enunciado de cada terminal indica a estrutura aceita.
+
+## Estrutura do projeto
+
+| Caminho | Responsabilidade |
+| --- | --- |
+| `scenes/main.tscn`, `scripts/main.gd` | Entrada, fluxo da partida, HUD, menus, checkpoint e interação |
+| `scripts/player_controller.gd` | Movimento, vida e animação procedural de PATCH |
+| `scripts/level_01.gd` | Cenário, barreiras, drones, ponte, lasers e portal |
+| `scripts/boss_controller.gd` | Estados, projéteis e animação do Guardião |
+| `scripts/puzzle_ui.gd` | Interface dos dois modos de resolução |
+| `scripts/puzzle_manager.gd` | Carregamento dos desafios, rascunhos, tentativas e progresso |
+| `scripts/puzzle_validator.gd` | Validação das escolhas guiadas |
+| `scripts/code_runner.gd` | Interpretação restrita dos trechos escritos |
+| `scripts/world_action_dispatcher.gd` | Ações permitidas no mundo após um acerto |
+| `data/puzzles/*.json` | Enunciados, campos, casos de teste, dicas e consequências |
+| `audio/*.wav`, `tools/generate_audio.py` | Música e efeitos sintetizados para o protótipo |
+| `tests/test_game.gd`, `tests/MANUAL.md` | Regressão automatizada e roteiro de teste manual |
+
+O cenário e os personagens são desenhados por código. A arte ainda é de protótipo.
+
+## Testar
+
+Com o executável `godot` no `PATH`, rode na raiz do repositório:
 
 ```powershell
 godot --headless --editor --path . --quit
 godot --headless --path . --script res://tests/test_game.gd
 ```
 
-O roteiro de teste manual está em [tests/MANUAL.md](tests/MANUAL.md), e o plano de playtest em [PLANO_INICIAL.md](PLANO_INICIAL.md). As duas rodadas com jogadores reais ainda precisam ser conduzidas para avaliar clareza, ritmo e diversão.
+A suíte atual executa **96 verificações** de regras, sintaxe nas quatro linguagens, progressão, combate, colisões e reinício. Para verificar legibilidade, controles e ritmo, siga [tests/MANUAL.md](tests/MANUAL.md). Os playtests com participantes externos ainda estão pendentes.
+
+Para gerar capturas locais de algumas telas, execute `godot --path . --script res://tests/capture_screens.gd`. As imagens ficam em `tmp/screenshots/` e não entram no Git.
+
+## Exportar para Windows
+
+Instale os templates de exportação correspondentes ao **Godot 4.7.2** e use o preset **Windows Desktop**:
+
+```powershell
+godot --headless --path . --export-release "Windows Desktop" build/CODE-BREAK.exe
+```
+
+Distribua `CODE-BREAK.exe` e `CODE-BREAK.pck` juntos. A pasta `build/` é gerada localmente e não é versionada. O pacote portátil também deve incluir os avisos de licença do Godot.
