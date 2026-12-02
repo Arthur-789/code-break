@@ -55,6 +55,33 @@ func _run() -> void:
 	_expect(not CodeRunner.validate(manager.get_puzzle("p02_lasers"), "Python", "!sensor_ativo").passed, "Python rejects another language's negation")
 	_expect(not CodeRunner.validate(manager.get_puzzle("t03_loops"), "JavaScript", "for (let i = 0; i <= limite; i++) {").passed, "loop rejects off-by-one error")
 	_expect(not CodeRunner.validate(manager.get_puzzle("p01_ponte"), "Python", "__import__('os').system('dir')").passed, "interpreter rejects arbitrary calls")
+	var equivalents := {
+		"t01_variaveis": {"Python": ["carga = 2 + energia", "carga=energia+2", "carga = (energia + 2)"], "JavaScript": ["let carga = 2 + energia;", "const carga = energia + 2;", "let carga = energia + 2"], "C": ["int carga = 2 + energia;"], "Java": ["int carga = 2+energia;"]},
+		"t02_condicionais": {"Python": ["0 < vidas", "(vidas > 0)", "vidas >= 1"], "JavaScript": ["0 < vidas", "((vidas > 0))"], "C": ["1 <= vidas"], "Java": ["vidas>0"]},
+		"t03_loops": {"Python": ["for i in range(limite):", "for i in range( 0 , limite ):"], "JavaScript": ["for (let i = 0; i < limite; ++i) {", "for (var i = 0; i < limite; i += 1) {", "for (let i = 0; limite > i; i = i + 1)"], "C": ["for (int i = 0; i < limite; i += 1) {"], "Java": ["for(int i=0;i<limite;i++){"]},
+		"p01_ponte": {"Python": ["3 <= celulas", "celulas > 2"], "JavaScript": ["(celulas >= 3)"], "C": ["2 < celulas"], "Java": ["celulas>=3"]},
+		"p02_lasers": {"Python": ["not (sensor_ativo)", "not(sensor_ativo)", "(not sensor_ativo)"], "JavaScript": ["!(sensor_ativo)", "! sensor_ativo"], "C": ["(!sensor_ativo)"], "Java": ["!(sensor_ativo)"]},
+		"p03_escudo": {"Python": ["not (escudo_ativo)"], "JavaScript": ["!(escudo_ativo)"], "C": ["!escudo_ativo"], "Java": ["(!escudo_ativo)"]},
+		"p03_nucleo": {"Python": ["energia >= 3 and not escudo_ativo", "(not escudo_ativo) and (energia >= 3)", "not escudo_ativo and 3 <= energia"], "JavaScript": ["energia >= 3 && !escudo_ativo", "(!escudo_ativo) && (energia > 2)"], "C": ["!(escudo_ativo) && energia >= 3"], "Java": ["!escudo_ativo&&energia>=3"]},
+	}
+	for puzzle_id in equivalents:
+		for language in equivalents[puzzle_id]:
+			for snippet in equivalents[puzzle_id][language]:
+				var outcome: Dictionary = CodeRunner.validate(manager.get_puzzle(puzzle_id), language, snippet)
+				_expect(outcome.passed, puzzle_id + " accepts equivalent " + language + " form: " + snippet + " (" + String(outcome.feedback) + ")")
+	var still_wrong := {
+		"t01_variaveis": {"Python": ["carga = energia + energia", "carga = 2 - energia", "carga = energia"]},
+		"t02_condicionais": {"JavaScript": ["0 <= vidas", "vidas >= 0"]},
+		"t03_loops": {"Python": ["for i in range(1, limite):", "for i in range(0, limite + 1):"], "C": ["for (int i = 0; limite >= i; i++) {", "for (int i = 0; i < limite; i--) {"]},
+		"p01_ponte": {"Python": ["3 == celulas", "3 < celulas"]},
+		"p02_lasers": {"Python": ["not not sensor_ativo", "!(sensor_ativo)"], "JavaScript": ["not (sensor_ativo)"]},
+		"p03_nucleo": {"Python": ["not escudo_ativo && energia >= 3", "not escudo_ativo or energia >= 3", "energia > 3 and not escudo_ativo"], "Java": ["escudo_ativo && energia >= 3", "!escudo_ativo and energia >= 3"]},
+	}
+	for puzzle_id in still_wrong:
+		for language in still_wrong[puzzle_id]:
+			for snippet in still_wrong[puzzle_id][language]:
+				_expect(not CodeRunner.validate(manager.get_puzzle(puzzle_id), language, snippet).passed, puzzle_id + " still rejects " + language + ": " + snippet)
+	_expect(not CodeRunner.validate(manager.get_puzzle("p03_nucleo"), "JavaScript", "!escudo_ativo && energia >= 3 && process.exit()").passed, "compound condition rejects extra clauses")
 	manager.save_code_draft("t01_variaveis", "Python", "carga = energia + 2")
 	_expect(manager.get_code_draft("t01_variaveis", "Python") == "carga = energia + 2", "code draft survives terminal reopen")
 	manager.save_draft("p01_ponte", {"operador": ">=", "minimo": "3"})
