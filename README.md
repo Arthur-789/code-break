@@ -10,9 +10,10 @@ O projeto foi criado para a disciplina de Projeto de Jogos Digitais (BCC/UFAPE).
 | --- | --- |
 | [GDD v0.1](<GDD_CODE_BREAK_v0.1 (1).pdf>) | Concepção original |
 | [GDD v0.2](docs/GDD_v0.2.md) | Versão jogável atual |
+| [GDD v1.0](docs/GDD_v1.0.md) ([PDF](docs/GDD_v1.0.pdf)) | Design-alvo: 3 setores, combate híbrido, 7 inimigos e 3 chefes |
 | [SGDD](docs/SGDD.md) | O jogo do início ao fim, com listas de arte, som e programação |
 | [One-Page GDD](docs/ONE_PAGE_GDD.md) | Resumo em uma página |
-| [Roadmap](docs/ROADMAP.md) | Plano das iterações 2 a 5 e papéis da equipe |
+| [Roadmap](docs/ROADMAP.md) | Backlog das iterações 3 a 5, com papéis e critérios de aceite |
 | [Iteração 2](docs/iteracoes/ITERACAO_02.md) | Relatório da iteração atual |
 | [Plano de testes](PLANO_INICIAL.md), [roteiro manual](tests/MANUAL.md), [playtest rodada 1](docs/playtests/rodada_01.md) | Verificação e playtests |
 
@@ -68,6 +69,7 @@ O modo escrito interpreta um **subconjunto didático** dessas linguagens: atribu
 | `scripts/world_action_dispatcher.gd` | Ações permitidas no mundo após um acerto |
 | `data/puzzles/*.json` | Enunciados, campos, casos de teste, dicas e consequências |
 | `audio/*.wav`, `tools/generate_audio.py` | Música e efeitos sintetizados para o protótipo |
+| `tools/build_gdd_pdf.sh` | Gera o PDF do GDD v1.0 (requer pandoc e Playwright) |
 | `tests/test_game.gd`, `tests/MANUAL.md` | Regressão automatizada e roteiro de teste manual |
 | `.github/workflows/tests.yml` | Regressão automática a cada push |
 | `docs/` | GDD, SGDD, roadmap, relatórios de iteração e playtests |

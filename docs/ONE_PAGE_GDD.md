@@ -8,7 +8,7 @@
 | **Público** | Iniciantes em programação e jogadores interessados em lógica (14+) |
 | **Plataforma** | PC (Windows), teclado e mouse, 1280 × 720 |
 | **Engine** | Godot 4.7.2 · GDScript · desafios orientados a dados (JSON) |
-| **Sessão** | Um setor curto. Duração-alvo a definir nos playtests (estimativa do GDD: 12–18 min) |
+| **Sessão** | 3 setores × 4 salas, 30–45 min no total; cada setor em 10–15 min |
 | **Equipe / contexto** | Projeto de Jogos Digitais · BCC · UFAPE |
 
 ## Premissa
@@ -23,7 +23,24 @@ Explorar → encontrar um bloqueio → abrir o terminal → testar o código →
 3. **Feedback imediato e justo:** casos ✓/✕, esperado × obtido, dicas progressivas, nenhum dano por erro de código.
 4. **Ritmo híbrido:** plataforma com perigos alternada com raciocínio sem cronômetro (o mundo pausa no terminal).
 
-## Conteúdo do Setor 01
+## Kit de PATCH
+| Ação | Tecla | Uso |
+| --- | --- | --- |
+| Pulso de Depuração | `J` | Atordoa e destrói inimigos; no início funciona como parry e rebate projéteis de núcleo branco |
+| Dash | `K` / `Shift` | Esquiva curta, com invulnerabilidade breve |
+| Escudo de Cache | passivo | Absorve 1 golpe e se recarrega sozinho |
+| Reprogramar | `E` em inimigo atordoado | Corrige a lógica do inimigo e o converte em plataforma, torreta aliada, sensor… |
+
+**Células de energia** ganhas em combate entram como variável real nos terminais.
+
+## Setores (design-alvo do [GDD v1.0](GDD_v1.0.md))
+| Setor | Conceitos | Inimigos novos | Chefe |
+| --- | --- | --- | --- |
+| 01 · Inicialização | variável, comparação, `if/else`, `not`, `and`/`or` | Bit-Rato, Drone Sentinela, Torreta Firewall | Guardião do Firewall |
+| 02 · Laços | `for`, `while`, listas e índice | Verme de Laço, Gerador Fork-Bomb | Kernel Loop |
+| 03 · Núcleo | `if/elif/else`, funções | Null Pointer, Guarda de Exceção | O Compilador Corrompido |
+
+## Conteúdo atual do Setor 01 (protótipo)
 
 | Desafio | Conceito | Efeito no mundo |
 | --- | --- | --- |
@@ -38,7 +55,7 @@ Explorar → encontrar um bloqueio → abrir o terminal → testar o código →
 Dois modos: **Fragmentos** (escolhas guiadas) e **Escrever código** em Python, JavaScript, C ou Java. É um subconjunto didático que aceita formas equivalentes e nunca executa o texto do jogador.
 
 ## Controles
-`A/D` ou setas: mover · `Espaço`: pular · `E`: terminal · `Esc`: pausar/fechar.
+`A/D` ou setas: mover · `Espaço`: pular · `J`: pulso · `K`/`Shift`: dash · `E`: terminal/reprogramar · `Esc`: pausar/fechar. (`J`, `K` e reprogramar entram na Iteração 3.)
 
 ## Arte e som
 Atual: formas geométricas desenhadas por código e áudio sintetizado. Meta: pixel art com fundo escuro, interativos em turquesa e corrupção em magenta/laranja; música eletrônica discreta e trilha mais intensa na arena.
@@ -47,4 +64,4 @@ Atual: formas geométricas desenhadas por código e áudio sintetizado. Meta: pi
 Curso completo de programação, editor livre de programas, mundo aberto, multiplayer, economia, armazenamento online.
 
 ## Próximos passos
-Ver [ROADMAP.md](ROADMAP.md): Iteração 2 (validação e processo) → 3 (playtest e arquitetura) → 4 (Setor 02 e SINAL) → 5 (polimento e entrega).
+Ver [ROADMAP.md](ROADMAP.md): Iteração 3 (arquitetura, kit de combate e Setor 01 reorganizado) → 4 (Setor 02 e SINAL) → 5 (Setor 03, polimento e entrega).
