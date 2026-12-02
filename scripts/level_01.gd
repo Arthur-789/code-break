@@ -2,6 +2,17 @@ extends Node2D
 
 const WORLD_WIDTH := 3560.0
 const FLOOR_TOP := 620.0
+## Gameplay trigger points shared with main.gd. Keep them in sync with the drawn layout below.
+const SPAWN_POINT := Vector2(115, 575)
+const CHECKPOINT_X := 2320.0
+const CHECKPOINT_SPAWN := Vector2(2370, 575)
+const ARENA_X := 2510.0
+const BOSS_POSITION := Vector2(3210, 620)
+const PORTAL_HINT_X := 3200.0
+const PORTAL_X := 3380.0
+const FALL_LIMIT_Y := 760.0
+const LASER_ZONE := Rect2(2035, 435, 110, 300)
+const ENERGY_CELLS := 3
 const TERMINAL_POSITIONS := {
 	"t01_variaveis": Vector2(165, 560),
 	"t02_condicionais": Vector2(315, 560),

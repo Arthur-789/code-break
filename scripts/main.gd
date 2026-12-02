@@ -29,7 +29,7 @@ var music_mode := ""
 var game_started := false
 var terminal_open := false
 var paused_by_player := false
-var checkpoint := Vector2(115, 575)
+var checkpoint := Level.SPAWN_POINT
 var checkpoint_reached := false
 var status_time := 0.0
 
@@ -38,7 +38,7 @@ func _ready() -> void:
 	level = Level.new()
 	add_child(level)
 	boss = Boss.new()
-	boss.position = Vector2(3210, 620)
+	boss.position = Level.BOSS_POSITION
 	add_child(boss)
 	player = Player.new()
 	player.position = checkpoint
@@ -77,7 +77,7 @@ func _build_ui() -> void:
 	root.add_child(energy_label)
 	objective_label = _hud_label(Vector2(355, 25), Vector2(760, 32), 19, Color("f4e9c4"))
 	root.add_child(objective_label)
-	boss_label = _hud_label(Vector2(980, 65), Vector2(280, 35), 20, Color("ff9eae"))
+	boss_label = _hud_label(Vector2(980, 65), Vector2(280, 60), 20, Color("ff9eae"))
 	root.add_child(boss_label)
 	prompt_label = _hud_label(Vector2(310, 648), Vector2(660, 40), 22, Color("f7f1d8"))
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -199,7 +199,7 @@ func _restart_game() -> void:
 	level.set_lasers_active(true)
 	level.set_portal_active(false)
 	boss.reset_encounter()
-	checkpoint = Vector2(115, 575)
+	checkpoint = Level.SPAWN_POINT
 	checkpoint_reached = false
 	player.restore_at(checkpoint)
 	victory_overlay.hide()
@@ -216,28 +216,28 @@ func _process(delta: float) -> void:
 			status_label.text = ""
 	if not game_started or terminal_open or paused_by_player or victory_overlay.visible:
 		return
-	if player.global_position.y > 760.0 and player.enabled:
+	if player.global_position.y > Level.FALL_LIMIT_Y and player.enabled:
 		player.enabled = false
 		_on_player_died()
 		return
-	if level.lasers_active and player.global_position.x > 2035.0 and player.global_position.x < 2145.0 and player.global_position.y > 435.0:
+	if level.lasers_active and Level.LASER_ZONE.has_point(player.global_position):
 		player.take_damage()
 	for drone_pos in level.get_drone_positions():
 		if player.global_position.distance_to(drone_pos) < 29.0:
 			player.take_damage()
-	if not checkpoint_reached and player.global_position.x >= 2320.0:
+	if not checkpoint_reached and player.global_position.x >= Level.CHECKPOINT_X:
 		checkpoint_reached = true
-		checkpoint = Vector2(2370, 575)
+		checkpoint = Level.CHECKPOINT_SPAWN
 		_show_status("Checkpoint ativado antes da arena.", 3.0)
-	if player.global_position.x >= 2510.0 and boss.state == Boss.State.IDLE:
+	if player.global_position.x >= Level.ARENA_X and boss.state == Boss.State.IDLE:
 		boss.enter_arena()
 		_switch_music("boss")
 		_show_status("O Guardião do Firewall despertou. Ache o terminal!", 3.5)
-	if boss.state == Boss.State.DEFEATED and player.global_position.x >= 3380.0:
+	if boss.state == Boss.State.DEFEATED and player.global_position.x >= Level.PORTAL_X:
 		_show_victory()
 	var terminal := _nearest_terminal()
 	prompt_label.text = "[E] ACESSAR TERMINAL" if not terminal.is_empty() else ""
-	if boss.state == Boss.State.DEFEATED and player.global_position.x >= 3200.0:
+	if boss.state == Boss.State.DEFEATED and player.global_position.x >= Level.PORTAL_HINT_X:
 		prompt_label.text = "Avance até o portal para restaurar o setor  →"
 	_update_hud()
 
@@ -390,7 +390,7 @@ func _show_status(message: String, seconds: float) -> void:
 
 func _update_hud() -> void:
 	health_label.text = "PATCH  /  VIDA %d / 3" % player.health
-	energy_label.text = "ENERGIA  /  3 CÉLULAS"
+	energy_label.text = "ENERGIA  /  %d CÉLULAS" % Level.ENERGY_CELLS
 	energy_label.visible = bool(level.tutorial_complete["t03_loops"]) and (not level.bridge_active or (boss.state != Boss.State.IDLE and boss.state != Boss.State.DEFEATED))
 	if not bool(level.tutorial_complete["t01_variaveis"]):
 		objective_label.text = "FASE 01 / VARIÁVEIS · atribua carga"
@@ -406,4 +406,27 @@ func _update_hud() -> void:
 		objective_label.text = "OBJETIVO  /  Alcance o portal"
 	else:
 		objective_label.text = "OBJETIVO  /  Enfrente o Guardião"
-	boss_label.text = "GUARDIÃO  /  %d SEGMENTOS" % boss.segments if boss.state != Boss.State.IDLE and boss.state != Boss.State.DEFEATED else ""
+	boss_label.text = _boss_status_text()
+	match boss.state:
+		Boss.State.VULNERABLE:
+			boss_label.add_theme_color_override("font_color", Color("8af9ef"))
+		Boss.State.EDITING:
+			boss_label.add_theme_color_override("font_color", Color("f6ca8e"))
+		_:
+			boss_label.add_theme_color_override("font_color", Color("ff9eae"))
+
+
+## Text and symbols, not only colour, tell the player the boss state (GDD v0.1 §26).
+func _boss_status_text() -> String:
+	if boss.state == Boss.State.IDLE or boss.state == Boss.State.DEFEATED:
+		return ""
+	var bar := ""
+	for index in range(Boss.MAX_SEGMENTS):
+		bar += "■ " if index < boss.segments else "□ "
+	var shield := "ESCUDO ATIVO"
+	match boss.state:
+		Boss.State.EDITING:
+			shield = "COMBATE PAUSADO"
+		Boss.State.VULNERABLE:
+			shield = "VULNERÁVEL!"
+	return "GUARDIÃO  %s\n%s" % [bar.strip_edges(), shield]

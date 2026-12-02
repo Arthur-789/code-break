@@ -5,8 +5,10 @@ signal defeated
 
 enum State { IDLE, PROTECTED, EDITING, VULNERABLE, DEFEATED }
 
+const MAX_SEGMENTS := 2
+
 var state: State = State.IDLE
-var segments := 2
+var segments := MAX_SEGMENTS
 var round_index := 0
 var combat_paused := false
 var player: CharacterBody2D
@@ -91,7 +93,7 @@ func solve_round() -> bool:
 
 
 func reset_encounter() -> void:
-	segments = 2
+	segments = MAX_SEGMENTS
 	round_index = 0
 	state = State.IDLE
 	projectiles.clear()
