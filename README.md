@@ -2,7 +2,19 @@
 
 CODE//BREAK é um protótipo jogável de plataforma 2D feito em **Godot 4.7.2**. Você controla PATCH, atravessa uma Malha digital corrompida e resolve desafios de programação em terminais para alterar o cenário e derrotar o Guardião do Firewall.
 
-O projeto foi criado para a disciplina de Desenvolvimento de Jogos. O [GDD v0.1](<GDD_CODE_BREAK_v0.1 (1).pdf>) registra a concepção original; o [GDD v0.2](docs/GDD_v0.2.md) descreve a versão atual. O [plano de desenvolvimento e testes](PLANO_INICIAL.md) registra os próximos passos.
+O projeto foi criado para a disciplina de Projeto de Jogos Digitais (BCC/UFAPE).
+
+## Documentação
+
+| Documento | Conteúdo |
+| --- | --- |
+| [GDD v0.1](<GDD_CODE_BREAK_v0.1 (1).pdf>) | Concepção original |
+| [GDD v0.2](docs/GDD_v0.2.md) | Versão jogável atual |
+| [SGDD](docs/SGDD.md) | O jogo do início ao fim, com listas de arte, som e programação |
+| [One-Page GDD](docs/ONE_PAGE_GDD.md) | Resumo em uma página |
+| [Roadmap](docs/ROADMAP.md) | Plano das iterações 2 a 5 e papéis da equipe |
+| [Iteração 2](docs/iteracoes/ITERACAO_02.md) | Relatório da iteração atual |
+| [Plano de testes](PLANO_INICIAL.md), [roteiro manual](tests/MANUAL.md), [playtest rodada 1](docs/playtests/rodada_01.md) | Verificação e playtests |
 
 ## Jogar
 
@@ -39,7 +51,7 @@ Cada desafio oferece dois modos:
 
 O rascunho escrito é guardado separadamente por desafio e linguagem enquanto a partida está aberta. Uma tentativa errada não causa dano nem altera o cenário. As dicas aparecem após a primeira tentativa.
 
-O modo escrito interpreta um **subconjunto didático** dessas linguagens: atribuição numérica, comparação, negação, conjunção e cabeçalho de loop com incremento. Ele valida o trecho dentro do jogo, sem compilar programas completos nem executar comandos externos. O enunciado de cada terminal indica a estrutura aceita.
+O modo escrito interpreta um **subconjunto didático** dessas linguagens: atribuição numérica, comparação, negação, conjunção e cabeçalho de loop com incremento. Ele aceita formas equivalentes, como `2 + energia`, `0 < vidas`, `range(limite)`, `i += 1` ou parênteses extras. O trecho é validado dentro do jogo, sem compilar programas completos nem executar comandos externos. O enunciado de cada terminal indica a estrutura aceita.
 
 ## Estrutura do projeto
 
@@ -47,7 +59,7 @@ O modo escrito interpreta um **subconjunto didático** dessas linguagens: atribu
 | --- | --- |
 | `scenes/main.tscn`, `scripts/main.gd` | Entrada, fluxo da partida, HUD, menus, checkpoint e interação |
 | `scripts/player_controller.gd` | Movimento, vida e animação procedural de PATCH |
-| `scripts/level_01.gd` | Cenário, barreiras, drones, ponte, lasers e portal |
+| `scripts/level_01.gd` | Cenário, barreiras, drones, ponte, lasers, portal e coordenadas dos gatilhos |
 | `scripts/boss_controller.gd` | Estados, projéteis e animação do Guardião |
 | `scripts/puzzle_ui.gd` | Interface dos dois modos de resolução |
 | `scripts/puzzle_manager.gd` | Carregamento dos desafios, rascunhos, tentativas e progresso |
@@ -57,6 +69,8 @@ O modo escrito interpreta um **subconjunto didático** dessas linguagens: atribu
 | `data/puzzles/*.json` | Enunciados, campos, casos de teste, dicas e consequências |
 | `audio/*.wav`, `tools/generate_audio.py` | Música e efeitos sintetizados para o protótipo |
 | `tests/test_game.gd`, `tests/MANUAL.md` | Regressão automatizada e roteiro de teste manual |
+| `.github/workflows/tests.yml` | Regressão automática a cada push |
+| `docs/` | GDD, SGDD, roadmap, relatórios de iteração e playtests |
 
 O cenário e os personagens são desenhados por código. A arte ainda é de protótipo.
 
@@ -71,7 +85,7 @@ godot --headless --path . --script res://tests/test_game.gd
 
 Os mesmos comandos funcionam no Linux e no macOS (bash). A cada push, o GitHub Actions roda essa suíte automaticamente com o Godot 4.7.2 ([.github/workflows/tests.yml](.github/workflows/tests.yml)).
 
-A suíte atual executa **96 verificações** de regras, sintaxe nas quatro linguagens, progressão, combate, colisões e reinício. Para verificar legibilidade, controles e ritmo, siga [tests/MANUAL.md](tests/MANUAL.md). Os playtests com participantes externos ainda estão pendentes.
+A suíte atual executa **165 verificações** de regras, sintaxe e formas equivalentes nas quatro linguagens, HUD, progressão, combate, colisões e reinício. Para verificar legibilidade, controles e ritmo, siga [tests/MANUAL.md](tests/MANUAL.md). Os playtests com participantes externos ainda estão pendentes.
 
 Para gerar capturas locais de algumas telas, execute `godot --path . --script res://tests/capture_screens.gd`. As imagens ficam em `tmp/screenshots/` e não entram no Git.
 
