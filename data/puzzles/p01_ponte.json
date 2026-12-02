@@ -1,26 +1,65 @@
 {
   "id": "p01_ponte",
-  "title": "P01 · Ponte de energia",
+  "title": "1-2 · Ponte de energia",
   "objective": "Ative a ponte quando houver pelo menos 3 células de energia.",
   "concept": "Comparação e valor mínimo",
   "rule": "threshold",
   "code_kind": "condition",
   "code_context": "Falta a condição do if. Escreva quando a ponte deve ligar, usando celulas.",
-  "code_examples": {"Python": "celulas >= 3", "JavaScript": "celulas >= 3", "C": "celulas >= 3", "Java": "celulas >= 3"},
+  "code_examples": {
+    "Python": "celulas >= 3",
+    "JavaScript": "celulas >= 3",
+    "C": "celulas >= 3",
+    "Java": "celulas >= 3"
+  },
   "template": "if celulas {operador} {minimo}:\n    ativar_ponte()",
   "fields": [
-    {"key": "operador", "label": "Operador", "options": [">=", ">", "=="], "default": ">="},
-    {"key": "minimo", "label": "Células", "options": ["2", "3", "4"], "default": "2"}
+    {
+      "key": "operador",
+      "label": "Operador",
+      "options": [
+        ">=",
+        ">",
+        "=="
+      ],
+      "default": ">="
+    },
+    {
+      "key": "minimo",
+      "label": "Células",
+      "options": [
+        "2",
+        "3",
+        "4"
+      ],
+      "default": "2"
+    }
   ],
   "cases": [
-    {"celulas": 2, "expected": false, "description": "Com 2 células, a ponte deve continuar desligada."},
-    {"celulas": 3, "expected": true, "description": "Com 3 células, a ponte precisa ligar."},
-    {"celulas": 4, "expected": true, "description": "Com 4 células, a ponte também precisa ligar."}
+    {
+      "celulas": 2,
+      "expected": false,
+      "description": "Com 2 células, a ponte deve continuar desligada."
+    },
+    {
+      "celulas": 3,
+      "expected": true,
+      "description": "Com 3 células, a ponte precisa ligar."
+    },
+    {
+      "celulas": 4,
+      "expected": true,
+      "description": "Com 4 células, a ponte também precisa ligar."
+    }
   ],
   "hints": [
     "'Pelo menos' inclui o próprio número indicado.",
     "A condição precisa ser falsa para 2 e verdadeira para 3 e 4.",
     "Use maior ou igual e escolha o limite de 3 células."
   ],
-  "action": "ponte_ativada"
+  "action": "ponte_ativada",
+  "requires": {
+    "cells": 3,
+    "consume": false
+  }
 }

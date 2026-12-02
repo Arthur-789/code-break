@@ -3,7 +3,11 @@ extends SceneTree
 const Manager = preload("res://scripts/puzzle_manager.gd")
 const Validator = preload("res://scripts/puzzle_validator.gd")
 const CodeRunner = preload("res://scripts/code_runner.gd")
-const MainScene = preload("res://scenes/main.tscn")
+## Loaded at runtime: preloading would compile main.gd before the GameState autoload exists.
+var MainScene: PackedScene
+## The autoload is resolved at runtime for the same reason.
+var GameState: Node
+var Player: GDScript
 
 var failures: Array[String] = []
 var checks := 0
@@ -14,8 +18,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	MainScene = load("res://scenes/main.tscn")
+	GameState = root.get_node("GameState")
+	Player = load("res://scripts/player_controller.gd")
 	var manager := Manager.new()
-	_expect(manager.puzzles.size() == 7, "all seven puzzle configurations load")
+	_expect(manager.puzzles.size() == 10, "all ten puzzle configurations load")
 	var correct := {
 		"t01_variaveis": {"bonus": "2"},
 		"t02_condicionais": {"operador": ">"},
@@ -24,6 +31,9 @@ func _run() -> void:
 		"p02_lasers": {"condicao": "not sensor_ativo"},
 		"p03_escudo": {"condicao": "not escudo_ativo"},
 		"p03_nucleo": {"condicao": "not escudo_ativo", "operador": ">=", "minimo": "3"},
+		"p03_bloqueio": {"condicao": "escudo_ativo", "conector": "or", "operador": "<", "minimo": "3"},
+		"r01_drone": {"condicao": "not sensor_ve_patch"},
+		"r02_torreta": {"operador": ">", "minimo": "50"},
 	}
 	var incorrect := {
 		"t01_variaveis": {"bonus": "1"},
@@ -33,6 +43,9 @@ func _run() -> void:
 		"p02_lasers": {"condicao": "sensor_ativo"},
 		"p03_escudo": {"condicao": "escudo_ativo"},
 		"p03_nucleo": {"condicao": "not escudo_ativo", "operador": ">", "minimo": "3"},
+		"p03_bloqueio": {"condicao": "escudo_ativo", "conector": "and", "operador": "<", "minimo": "3"},
+		"r01_drone": {"condicao": "sensor_ve_patch"},
+		"r02_torreta": {"operador": ">=", "minimo": "50"},
 	}
 	for puzzle_id in correct:
 		var puzzle: Dictionary = manager.get_puzzle(puzzle_id)
@@ -47,6 +60,9 @@ func _run() -> void:
 		"p02_lasers": {"Python": "not sensor_ativo", "JavaScript": "!sensor_ativo", "C": "!sensor_ativo", "Java": "!sensor_ativo"},
 		"p03_escudo": {"Python": "not escudo_ativo", "JavaScript": "!escudo_ativo", "C": "!escudo_ativo", "Java": "!escudo_ativo"},
 		"p03_nucleo": {"Python": "not escudo_ativo and energia >= 3", "JavaScript": "!escudo_ativo && energia >= 3", "C": "!escudo_ativo && energia >= 3", "Java": "!escudo_ativo && energia >= 3"},
+		"p03_bloqueio": {"Python": "escudo_ativo or energia < 3", "JavaScript": "escudo_ativo || energia < 3", "C": "escudo_ativo || energia < 3", "Java": "escudo_ativo || energia < 3"},
+		"r01_drone": {"Python": "not sensor_ve_patch", "JavaScript": "!sensor_ve_patch", "C": "!sensor_ve_patch", "Java": "!sensor_ve_patch"},
+		"r02_torreta": {"Python": "corrupcao > 50", "JavaScript": "corrupcao > 50", "C": "corrupcao > 50", "Java": "corrupcao > 50"},
 	}
 	for puzzle_id in snippets:
 		for language in snippets[puzzle_id]:
@@ -93,118 +109,356 @@ func _run() -> void:
 	manager.clear_boss_progress()
 	_expect(manager.is_solved("p01_ponte") and not manager.is_solved("p03_escudo"), "boss reset preserves world progress")
 
+	var or_forms := {"Python": ["energia < 3 or escudo_ativo", "(escudo_ativo) or (energia <= 2)"], "JavaScript": ["energia < 3 || escudo_ativo"], "C": ["3 > energia || escudo_ativo"]}
+	for language in or_forms:
+		for snippet in or_forms[language]:
+			_expect(CodeRunner.validate(manager.get_puzzle("p03_bloqueio"), language, snippet).passed, "p03_bloqueio accepts " + language + ": " + snippet)
+	_expect(not CodeRunner.validate(manager.get_puzzle("p03_bloqueio"), "Python", "escudo_ativo and energia < 3").passed, "p03_bloqueio rejects and where or is needed")
+	_expect(not CodeRunner.validate(manager.get_puzzle("p03_bloqueio"), "Python", "escudo_ativo || energia < 3").passed, "Python rejects the || connector")
+	_expect(not CodeRunner.validate(manager.get_puzzle("p03_nucleo"), "Java", "!escudo_ativo || energia >= 3").passed, "p03_nucleo rejects or where and is needed")
+	_expect(not CodeRunner.validate(manager.get_puzzle("p03_bloqueio"), "C", "escudo_ativo || energia < 3 && escudo_ativo").passed, "compound rejects mixed connectors")
+	_expect(not CodeRunner.validate(manager.get_puzzle("r02_torreta"), "Java", "corrupcao >= 50").passed, "turret reprogram rejects the inclusive limit")
+
+	GameState.reset_run()
+	GameState.add_cells(20)
+	_expect(GameState.cells == GameState.MAX_CELLS, "cells are capped at the HUD maximum")
+	_expect(not GameState.spend_cells(10) and GameState.spend_cells(3) and GameState.cells == GameState.MAX_CELLS - 3, "spending cells checks the balance")
+	GameState.set_difficulty("assistido")
+	_expect(GameState.tuning("health") == 4.0 and GameState.tuning("projectile_scale") == 0.7, "assisted mode uses the GDD table")
+	GameState.set_difficulty("normal")
+	GameState.reset_run()
+
+	# --- Level design rules derived from PATCH physics (GDD v1.0 §8.1) ---
+	var jump_time: float = 2.0 * absf(Player.JUMP_SPEED) / Player.GRAVITY
+	var jump_reach: float = Player.RUN_SPEED * jump_time
+	var jump_height: float = Player.JUMP_SPEED * Player.JUMP_SPEED / (2.0 * Player.GRAVITY)
+	var dash_reach: float = jump_reach + Player.DASH_DISTANCE
+	var level_data: Dictionary = load("res://scripts/level.gd").load_data("res://data/levels/setor_01.json")
+	var pits: Array = level_data.pits
+	_expect(float(pits[0][2]) < jump_reach, "1-1 jump tutorial gap can be jumped")
+	_expect(float(pits[1][2]) > jump_reach and float(pits[1][2]) < dash_reach, "1-2 dash gap needs the dash and is reachable with it")
+	_expect(float(level_data.bridge.rect[2]) >= 420.0 and float(level_data.bridge.rect[2]) > dash_reach, "bridge gap cannot be crossed without the terminal")
+	_expect(620.0 - float(level_data.floors[2][1]) > jump_height, "elevator ledge is higher than a jump")
+	_expect(620.0 - float(level_data.platforms[0][1]) < jump_height - 15.0, "1-2 capsule platform has jump margin")
+	_expect(620.0 - float(level_data.platforms[1][1]) > jump_height and float(level_data.platforms[1][1]) > 550.0 - jump_height, "1-3 high ledge needs the reprogrammed drone platform")
+
 	var game := MainScene.instantiate()
 	root.add_child(game)
 	await process_frame
-	_expect(game.menu_overlay.visible and not game.game_started, "game starts at title screen")
+	_expect(game.menus.title_overlay.visible and not game.game_started, "game starts at title screen")
 	game._start_game()
-	_expect(game.player.enabled and game.game_started, "start enables player")
-	_expect(game._nearest_terminal() == "t01_variaveis", "first tutorial terminal is reachable")
-	game.player.global_position = Vector2(244, 575)
-	_expect(game._nearest_terminal().is_empty(), "later tutorial terminal stays locked before previous phase")
-	game.player.global_position = Vector2(115, 575)
-	for tutorial_id in ["t01_variaveis", "t02_condicionais", "t03_loops"]:
-		game._open_terminal(tutorial_id)
-		game.puzzle_ui._set_code_mode()
-		if tutorial_id == "t01_variaveis":
-			game.puzzle_ui.code_edit.text = "carga = energia + 1"
-			game.puzzle_ui._on_execute()
-			await process_frame
-			_expect(not bool(game.level.tutorial_complete[tutorial_id]) and game.player.health == 3, "incorrect typed code leaves gate closed without damage")
-			_expect(game.puzzle_ui.get_child(1).size.y <= 680.0, "failure feedback fits the viewport")
-		game.puzzle_ui.code_edit.text = snippets[tutorial_id]["Python"]
-		game.puzzle_ui._on_execute()
-		_expect(bool(game.level.tutorial_complete[tutorial_id]), tutorial_id + " opens its gate using typed code")
-		game.puzzle_ui.close()
-		if tutorial_id == "t01_variaveis":
-			game.player.global_position = Vector2(244, 575)
-			_expect(game._nearest_terminal() == "t02_condicionais", "second phase unlocks after variables")
-	await physics_frame
-	for tutorial_id in ["t01_variaveis", "t02_condicionais", "t03_loops"]:
-		_expect(game.level.tutorial_gate_shapes[tutorial_id].disabled, tutorial_id + " gate loses collision")
-	game.player.global_position = game.level.get_drone_positions()[0]
-	game._process(0.016)
-	_expect(game.player.health == 2, "animated patrol drone damages PATCH on contact")
-	game.player.restore_at(Vector2(115, 575))
-	game.player.global_position = game.Level.LASER_ZONE.get_center()
-	game.player.invulnerable_for = 0.0
-	game._process(0.016)
-	_expect(game.player.health == 2, "active laser zone damages PATCH")
-	game.player.restore_at(Vector2(115, 575))
-	_expect(game.puzzle_ui.size == Vector2(1280, 720), "terminal UI covers the reference viewport")
-	var terminal_panel: PanelContainer = game.puzzle_ui.get_child(1)
-	_expect(terminal_panel.size.y <= 680.0, "code editor fits the reference viewport")
-	for _frame in range(20):
-		await physics_frame
-	game.player.queue_jump()
-	await physics_frame
-	await physics_frame
-	_expect(game.player.velocity.y < 0.0, "jump launches PATCH upward")
-	game.player.restore_at(Vector2(115, 575))
-	game._open_terminal("p01_ponte")
-	_expect(game.terminal_open and not game.player.enabled and game.puzzle_ui.visible, "terminal pauses movement")
+	_expect(game.player.enabled and game.game_started and game.room_index == 0, "start enables player in room 1-1")
+	_expect(game.level.rooms.size() == 4 and game.enemies.size() == 4, "sector 01 loads four rooms and four enemies")
+	var player: CharacterBody2D = game.player
+
+	# --- Terminal t01 drives the elevator ---
+	player.global_position = Vector2(800, 597)
+	_expect(game._nearest_interaction().get("puzzle", "") == "t01_variaveis", "variables terminal is reachable in 1-1")
+	game._interact()
+	_expect(game.terminal_open and paused, "terminal pauses the world")
+	game.puzzle_ui._set_code_mode()
+	game.puzzle_ui.code_edit.text = "carga = energia + 1"
 	game.puzzle_ui._on_execute()
-	_expect(not game.level.bridge_active and game.player.health == 3 and game.puzzle_ui.hint_button.visible, "wrong solution shows feedback without damage or world action")
+	_expect(not game.level.elevator_armed() and player.health == player.max_health, "wrong typed code leaves the elevator off without damage")
+	game.puzzle_ui.code_edit.text = "carga = energia + 2"
+	game.puzzle_ui._on_execute()
+	_expect(game.level.elevator_armed(), "typed variable code arms the elevator")
+	game.puzzle_ui.close()
+	_expect(not paused and not game.terminal_open, "closing the terminal resumes the world")
+	player.global_position = Vector2(920, 597)
+	player.velocity = Vector2.ZERO
+	for _frame in range(40):
+		await physics_frame
+	_expect(game.level.elevator.position.y < game.level.elevator_base_y - 20.0, "elevator rises while PATCH rides it")
+
+	# --- Combat kit ---
+	Engine.time_scale = 1.0
+	var rat: Node2D = game.enemies[0]
+	rat.position.x = 600.0
+	player.global_position = Vector2(560, 597)
+	player.facing = 1.0
+	player.pulse_cooldown = 0.0
+	_expect(player.request_pulse() and player.is_parrying(), "pulse starts with a parry window")
+	game._resolve_pulse()
+	_expect(not rat.is_active() and GameState.cells == 1, "pulse destroys the Bit-Rato and grants a cell")
+	_expect(not player.request_pulse(), "pulse respects its cooldown")
+	player.global_position = Vector2(480, 597)
+	for _frame in range(4):
+		await physics_frame
+	var dash_start: float = player.global_position.x
+	player.facing = 1.0
+	_expect(player.request_dash() and player.is_dash_invulnerable(), "dash starts with invulnerability")
+	_expect(not player.take_damage(9999.0), "dash invulnerability ignores hits")
+	for _frame in range(16):
+		await physics_frame
+	_expect(absf(player.global_position.x - dash_start - Player.DASH_DISTANCE) < 25.0, "dash covers about 160 px")
+	player.velocity.y = -400.0
+	player.release_jump()
+	_expect(is_equal_approx(player.velocity.y, -200.0), "releasing jump cuts the rise")
+
+	# --- Shield and health ---
+	player.restore_at(Vector2(1240, 597))
+	player.invulnerable_for = 0.0
+	var drone: Node2D = game.enemies[1]
+	player.global_position = drone.global_position
+	game._resolve_combat()
+	_expect(player.health == player.max_health and not player.shield_ready, "cache shield absorbs the first hit")
+	player.invulnerable_for = 0.0
+	player.global_position = drone.global_position
+	game._resolve_combat()
+	_expect(player.health == player.max_health - 1, "second hit costs one health")
+	player.shield_timer = GameState.tuning("shield_recharge") + 0.1
+	await physics_frame
+	await physics_frame
+	_expect(player.shield_ready, "cache shield recharges without damage")
+	Engine.time_scale = 1.0
+
+	# --- Room tracking and capsules ---
+	game._process(0.016)
+	_expect(game.room_index == 1 and game.checkpoint == Vector2(1240, 575), "entering 1-2 moves the checkpoint")
+	var cells_before: int = GameState.cells
+	var capsules_before: int = game.level.capsules_left.size()
+	player.global_position = Vector2(1930, 590)
+	await process_frame
+	await process_frame
+	_expect(GameState.cells == cells_before + 1 and game.level.capsules_left.size() == capsules_before - 1, "capsule grants a cell once")
+
+	# --- Gate and bridge with cell requirement (GDD v1.0 §3.4) ---
+	player.global_position = Vector2(1960, 597)
+	game._interact()
+	game.puzzle_ui.answer = correct["t02_condicionais"].duplicate()
+	game.puzzle_ui._on_execute()
+	game.puzzle_ui.close()
+	await physics_frame
+	_expect(game.level.is_done("etapa_condicionais") and game.level.gate_shapes[0].disabled, "security gate opens")
+	GameState.cells = 1
+	player.global_position = Vector2(2100, 597)
+	game._interact()
 	game.puzzle_ui.answer = correct["p01_ponte"].duplicate()
 	game.puzzle_ui._on_execute()
-	_expect(game.level.bridge_active, "P01 materializes bridge")
-	await physics_frame
-	_expect(not game.level.bridge_shape.disabled, "bridge becomes solid after P01")
+	_expect(game.puzzle_ui.result_label.text.contains("3 células"), "terminal explains the missing cells")
 	game.puzzle_ui.close()
-	_expect(game.player.enabled and not game.terminal_open, "closing terminal resumes movement")
-	game._open_terminal("p02_lasers")
+	await process_frame
+	await physics_frame
+	_expect(game.level.bridge_armed() and game.level.bridge_shape.disabled, "approved bridge waits for energy")
+	GameState.add_cells(2)
+	await process_frame
+	await physics_frame
+	_expect(game.level.bridge_solid() and not game.level.bridge_shape.disabled, "bridge materializes with 3 cells")
+	GameState.cells = 0
+	await process_frame
+	await physics_frame
+	_expect(game.level.bridge_solid() and not game.level.bridge_shape.disabled, "energised bridge stays solid after cells are spent")
+
+	# --- Drone reprogramming (1-3) ---
+	player.global_position = Vector2(2620, 597)
+	game._process(0.016)
+	_expect(game.room_index == 2, "PATCH reaches room 1-3")
+	var platform_drone: Node2D = game.enemies[2]
+	platform_drone.on_pulse()
+	_expect(platform_drone.can_reprogram(), "stunned drone exposes its debug port")
+	player.global_position = platform_drone.global_position + Vector2(-40, 0)
+	_expect(game._interaction_prompt() == "[E] REPROGRAMAR", "prompt offers reprogramming")
+	var cells_before_reprogram: int = GameState.cells
+	game._interact()
+	game.puzzle_ui.answer = correct["r01_drone"].duplicate()
+	game.puzzle_ui._on_execute()
+	game.puzzle_ui.close()
+	_expect(platform_drone.state == platform_drone.State.ALLY and platform_drone.platform != null, "reprogrammed drone becomes a platform")
+	_expect(GameState.cells == mini(GameState.MAX_CELLS, cells_before_reprogram + 2) and not platform_drone.is_harmful(), "reprogramming grants 2 cells and makes the drone harmless")
+
+	# --- Lasers ---
+	player.restore_at(Vector2(3150, 597))
+	player.invulnerable_for = 0.0
+	player.shield_ready = false
+	player.global_position = game.level.laser_rect().get_center()
+	game._resolve_combat()
+	_expect(player.health == player.max_health - 1, "active lasers damage PATCH")
+	Engine.time_scale = 1.0
+	game.projectiles.spawn(Vector2(3290, 575), Vector2(-245, 0))
+	game.projectiles.blockers.assign([game.level.laser_rect()])
+	game.projectiles._physics_process(0.2)
+	_expect(game.projectiles.items.is_empty(), "active lasers block projectiles")
+	player.restore_at(Vector2(3120, 597))
+	game._interact()
 	game.puzzle_ui.answer = correct["p02_lasers"].duplicate()
 	game.puzzle_ui._on_execute()
-	_expect(not game.level.lasers_active, "P02 disables lasers")
-	await physics_frame
-	_expect(game.level.laser_shape.disabled, "laser barrier loses collision after P02")
 	game.puzzle_ui.close()
-	game.boss.enter_arena()
-	game._update_hud()
-	_expect(game.boss_label.text.contains("■ ■") and game.boss_label.text.contains("ESCUDO ATIVO"), "boss HUD shows full segments and active shield in text")
-	game._open_terminal("p03_escudo")
-	game._update_hud()
-	_expect(game.boss_label.text.contains("COMBATE PAUSADO"), "boss HUD shows the combat pause while editing")
+	await physics_frame
+	_expect(not game.level.lasers_active() and game.level.laser_shape.disabled, "P02 disables the lasers")
+
+	# --- Turret telegraph, parry and reflected stun ---
+	var turret: Node2D = game.enemies[3]
+	player.global_position = Vector2(3360, 597)
+	player.facing = 1.0
+	turret.cooldown = 0.0
+	turret._update(0.01)
+	_expect(turret.state == turret.State.WINDUP and game.projectiles.items.is_empty(), "turret telegraphs before firing")
+	turret._update(1.0)
+	_expect(game.projectiles.items.size() == 1 and bool(game.projectiles.items[0].reflectable), "turret fires a reflectable shot")
+	game.projectiles.items[0].position = Vector2(3410, 575)
+	var cells_before_parry: int = GameState.cells
+	player.pulse_cooldown = 0.0
+	player.request_pulse()
+	game._resolve_pulse()
+	_expect(bool(game.projectiles.items[0].friendly) and game.projectiles.items[0].velocity.x > 0.0, "parry reflects the shot back")
+	_expect(GameState.cells == mini(GameState.MAX_CELLS, cells_before_parry + 1), "parry grants a cell")
+	game.projectiles.items[0].position = turret.hurtbox().get_center()
+	game._resolve_projectiles(player.body_rect())
+	_expect(turret.state == turret.State.STUNNED and game.projectiles.items.is_empty(), "reflected shot stuns the turret")
+	game.projectiles.clear()
+
+	# --- Boss: three phases (GDD v1.0 §6.1) ---
+	var boss: Node2D = game.boss
+	player.restore_at(Vector2(3720, 597))
+	game._process(0.016)
+	_expect(game.room_index == 3 and boss.state == boss.State.ENTRY, "arena trigger wakes the Guardian")
+	boss._process(2.0)
+	_expect(boss.state == boss.State.PROTECTED and boss.segments == 3, "Guardian starts protected with three segments")
+	player.global_position = Vector2(3850, 597)
+	game._interact()
+	_expect(boss.state == boss.State.EDITING and paused, "boss terminal pauses the fight")
+	game._on_puzzle_completed("")
 	game.puzzle_ui.answer = correct["p03_escudo"].duplicate()
 	game.puzzle_ui._on_execute()
-	_expect(game.boss.segments == 1 and game.boss.round_index == 1, "first boss round removes one segment")
-	_expect(game.boss_label.text.contains("■ □") and game.boss_label.text.contains("VULNERÁVEL"), "boss HUD shows the lost segment and vulnerability")
-	_expect(not game.boss.solve_round(), "boss hit cannot be applied twice in one round")
 	game.puzzle_ui.close()
-	game.boss._process(1.3)
-	game._open_terminal("p03_nucleo")
-	await process_frame
-	_expect(terminal_panel.size.y <= 680.0, "three-field boss terminal fits the viewport")
+	_expect(boss.state == boss.State.VULNERABLE, "phase 1 code opens the vulnerability window")
+	boss._process(3.1)
+	_expect(boss.state == boss.State.PROTECTED and boss.segments == 3, "window closes if the core is not hit")
+	_expect(game._interaction_prompt() == "[E] REEXECUTAR CÓDIGO APROVADO", "approved boss code can be re-run")
+	game._interact()
+	_expect(boss.state == boss.State.VULNERABLE and not game.terminal_open, "re-running approved code reopens the window without the editor")
+	boss.on_pulse()
+	boss.on_pulse()
+	_expect(boss.segments == 2 and boss.state == boss.State.PROTECTED, "two core pulses clear phase 1")
+	boss.shot_count = 2
+	boss.attack_timer = 0.0
+	boss._attack_update(0.01)
+	_expect(boss.attack_kind == "minion", "phase 2 adds Bit-Rato minions")
+	boss._attack_update(2.0)
+	_expect(game.enemies.size() == 5 and game.enemies[4].get_meta("minion", false), "Guardian spawns a minion")
+	GameState.cells = 1
+	game._interact()
 	game.puzzle_ui.answer = correct["p03_nucleo"].duplicate()
 	game.puzzle_ui._on_execute()
-	_expect(game.boss.segments == 0 and game.boss.round_index == 2, "second boss round removes final segment")
+	_expect(game.puzzle_ui.result_label.text.contains("faltam células"), "phase 2 explains missing energy")
 	game.puzzle_ui.close()
-	game.boss._process(1.3)
-	_expect(game.boss.state == game.boss.State.DEFEATED, "boss reaches defeated state")
-	_expect(game.level.portal_active, "boss defeat opens the portal")
-	game.player.global_position = Vector2(3410, 575)
-	await process_frame
-	await process_frame
-	_expect(game.victory_overlay.visible, "portal reaches victory screen")
-	game._restart_game()
-	_expect(not game.level.bridge_active and game.level.lasers_active and not game.level.portal_active and game.boss.segments == 2, "restart resets the level")
-	_expect(not bool(game.level.tutorial_complete["t01_variaveis"]) and not bool(game.level.tutorial_complete["t03_loops"]), "restart resets tutorial phases")
-	game.level.set_bridge_active(true)
-	game.level.set_lasers_active(false)
-	game.puzzle_manager.submit("p01_ponte", correct["p01_ponte"])
-	game.puzzle_manager.submit("p02_lasers", correct["p02_lasers"])
+	_expect(boss.state == boss.State.PROTECTED and GameState.cells == 1, "phase 2 waits for energy without spending it")
+	GameState.cells = 4
+	game._interact()
+	_expect(boss.state == boss.State.VULNERABLE and GameState.cells == 1, "phase 2 spends 3 cells to open the window")
+	boss.on_pulse()
+	boss.on_pulse()
+	_expect(boss.segments == 1 and boss.puzzle_for_phase() == "p03_bloqueio", "phase 3 uses the or rule")
+	boss.shot_count = 2
+	boss.attack_timer = 0.0
+	boss._attack_update(0.01)
+	_expect(boss.attack_kind == "laser", "phase 3 telegraphs the floor laser")
+	boss._attack_update(2.0)
+	player.restore_at(Vector2(3800, 597))
+	player.invulnerable_for = 0.0
+	player.shield_ready = false
+	for _frame in range(3):
+		await physics_frame
+	game._resolve_combat()
+	_expect(boss.floor_laser_active() and player.health == player.max_health - 1, "floor laser hits PATCH on the ground")
+	Engine.time_scale = 1.0
+	boss._attack_update(1.0)
+	player.global_position = Vector2(3850, 597)
+	game._interact()
+	game.puzzle_ui.answer = correct["p03_bloqueio"].duplicate()
+	game.puzzle_ui._on_execute()
+	game.puzzle_ui.close()
+	player.global_position = Vector2(4220, 597)
+	player.facing = 1.0
+	player.pulse_cooldown = 0.0
+	player.request_pulse()
+	game._resolve_pulse()
+	player.pulse_cooldown = 0.0
+	player.request_pulse()
+	game._resolve_pulse()
+	_expect(boss.state == boss.State.DEFEATED and game.level.portal_active, "player pulses defeat the Guardian and open the portal")
+	_expect(game.enemies.size() == 4, "minions are cleared on defeat")
+	player.global_position = game.level.portal_rect().get_center()
+	game._process(0.016)
+	_expect(game.menus.victory_overlay.visible, "portal reaches the victory screen")
+
+	# --- Death in the arena keeps room progress, resets the boss ---
+	game.menus.victory_overlay.hide()
+	game.game_started = true
+	boss.reset_encounter()
 	game.puzzle_manager.submit("p03_escudo", correct["p03_escudo"])
-	game.checkpoint = Vector2(2370, 575)
-	game.checkpoint_reached = true
-	game.boss.enter_arena()
+	boss.enter_arena()
 	game._on_player_died()
 	await create_timer(0.8).timeout
-	_expect(game.player.global_position.distance_to(game.checkpoint) < 40.0 and game.player.health == 3 and game.player.enabled, "death restores PATCH at checkpoint with full health")
-	_expect(game.level.bridge_active and not game.level.lasers_active, "death preserves solved world puzzles")
-	_expect(game.boss.state == game.boss.State.IDLE and not game.puzzle_manager.is_solved("p03_escudo"), "death resets boss encounter")
-	game.music_player.stop()
-	for cue in game.sounds:
-		game.sounds[cue].stop()
+	_expect(player.global_position.distance_to(Vector2(3640, 575)) < 40.0 and player.health == player.max_health and player.enabled, "death respawns at the room checkpoint with full health")
+	_expect(boss.state == boss.State.IDLE and not game.puzzle_manager.is_solved("p03_escudo"), "death resets the Guardian encounter")
+	_expect(game.level.bridge_solid() and not game.level.lasers_active(), "death preserves solved rooms")
+	player.global_position = Vector2(3640, 900)
+	game._process(0.016)
+	await create_timer(0.8).timeout
+	_expect(player.enabled and player.global_position.y < 700.0, "falling respawns PATCH")
+
+	# --- Pause menu options (GDD v1.0 §9.1, §14) ---
+	game._pause_game()
+	_expect(paused and game.menus.pause_overlay.visible, "pause stops the world")
+	GameState.set_difficulty("assistido")
+	_expect(player.max_health == 4 and game.menus.difficulty_button.text.contains("ASSISTIDO"), "assisted mode raises max health")
+	GameState.cycle_text_scale()
+	_expect(game.hud.health_label.get_theme_font_size("font_size") > 22 and game.hud.objective_label.position.x < 100.0, "larger HUD text moves the objective to avoid overlap")
+	GameState.toggle_screen_shake()
+	_expect(not GameState.screen_shake and game.menus.shake_button.text.contains("DESLIGADO"), "screen shake can be disabled")
+	GameState.set_difficulty("normal")
+	GameState.text_scale = 1.0
+	GameState.screen_shake = true
+	game._resume_game()
+	_expect(not paused and not game.menus.pause_overlay.visible, "resume restarts the world")
+
+	# --- Physical traversal checks with held keys (GDD v1.0 §8.1) ---
+	game._restart_game()
+	Engine.time_scale = 1.0
+	_expect(await _run_jump(game, Vector2(180, 597), false) > 420.0, "running jump clears the 1-1 tutorial gap")
+	game.level.apply_action("etapa_variaveis")
+	game.player.restore_at(Vector2(920, 597))
+	for _frame in range(90):
+		await physics_frame
+	_hold(KEY_D, true)
+	for _frame in range(30):
+		await physics_frame
+	_hold(KEY_D, false)
+	_expect(game.player.global_position.x > 980.0 and game.player.global_position.y < 440.0, "elevator carries PATCH up to the 1-1 ledge")
+	_expect(await _run_jump(game, Vector2(1300, 597), true) > 1700.0, "running jump plus dash clears the 1-2 dash gap")
+	game.player.restore_at(Vector2(1240, 575))
+	_expect(await _run_jump(game, Vector2(2080, 597), true) < 0.0, "jump plus dash over the bridge gap falls into the pit")
+	game.player.restore_at(Vector2(1240, 575))
+	var ledge_drone: Node2D = game.enemies[2]
+	ledge_drone.stun()
+	ledge_drone.reprogram()
+	ledge_drone.position = ledge_drone.anchor
+	game.player.restore_at(Vector2(2620, 575))
+	await physics_frame
+	game.player.global_position = Vector2(2748, 520)
+	for _frame in range(20):
+		await physics_frame
+	_expect(game.player.is_on_floor() and game.player.global_position.y < 560.0, "PATCH can stand on the drone platform")
+	game.player.queue_jump()
+	for _frame in range(12):
+		await physics_frame
+	_hold(KEY_D, true)
+	for _frame in range(18):
+		await physics_frame
+	_hold(KEY_D, false)
+	for _frame in range(30):
+		await physics_frame
+	_expect(game.player.is_on_floor() and game.player.global_position.y < 450.0, "drone platform lets PATCH reach the 1-3 high ledge")
+
+	# --- Restart resets the whole sector ---
+	game._restart_game()
+	_expect(not game.level.elevator_armed() and not game.level.bridge_armed() and game.level.lasers_active() and not game.level.portal_active, "restart resets the level")
+	_expect(GameState.cells == 0 and game.enemies.size() == 4 and game.enemies[0].is_active() and game.room_index == 0, "restart resets cells, enemies and room")
+	_expect(boss.state == boss.State.IDLE and boss.segments == 3, "restart resets the Guardian")
+	Engine.time_scale = 1.0
+	game.audio.stop_all()
 	game.queue_free()
 	await process_frame
 	await create_timer(0.1).timeout
@@ -216,6 +470,39 @@ func _run() -> void:
 		for failure in failures:
 			push_error(failure)
 		quit(1)
+
+
+## Runs right from `start`, jumps and optionally dashes at the apex.
+## Returns the x where PATCH landed, or -1 if he fell into a pit.
+func _run_jump(game: Node, start: Vector2, dash: bool) -> float:
+	game.player.restore_at(start)
+	game.player.invulnerable_for = 0.0
+	for _frame in range(6):
+		await physics_frame
+	_hold(KEY_D, true)
+	for _frame in range(10):
+		await physics_frame
+	game.player.queue_jump()
+	for _frame in range(24):
+		await physics_frame
+	if dash:
+		game.player.request_dash()
+	for _frame in range(60):
+		await physics_frame
+		if game.player.is_on_floor() or game.player.global_position.y > 700.0:
+			break
+	_hold(KEY_D, false)
+	var landed: Vector2 = game.player.global_position
+	return -1.0 if landed.y > 700.0 else landed.x
+
+
+func _hold(keycode: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = keycode
+	event.keycode = keycode
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 
 func _expect(condition: bool, description: String) -> void:

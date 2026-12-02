@@ -1,0 +1,27 @@
+{
+  "id": "p03_bloqueio",
+  "title": "1-4 · Guardião: regra de bloqueio",
+  "objective": "O Guardião só deve BLOQUEAR se o escudo estiver ativo OU se faltar energia (menos de 3). Corrija a regra para abrir a última janela.",
+  "concept": "Disjunção (or) · condição composta",
+  "rule": "compound",
+  "bool_var": "escudo_ativo",
+  "num_var": "energia",
+  "code_kind": "condition",
+  "code_context": "if (TRECHO): bloquear()  —  combine escudo_ativo e energia com OU.",
+  "code_examples": {"Python": "escudo_ativo or energia < 3", "JavaScript": "escudo_ativo || energia < 3", "C": "escudo_ativo || energia < 3", "Java": "escudo_ativo || energia < 3"},
+  "template": "if {condicao} {conector} energia {operador} {minimo}:\n    bloquear()",
+  "fields": [
+    {"key": "condicao", "label": "Escudo", "options": ["escudo_ativo", "not escudo_ativo"], "default": "escudo_ativo"},
+    {"key": "conector", "label": "Conector", "options": ["and", "or"], "default": "and"},
+    {"key": "operador", "label": "Operador", "options": ["<", ">=", ">"], "default": "<"},
+    {"key": "minimo", "label": "Energia", "options": ["2", "3", "4"], "default": "3"}
+  ],
+  "cases": [
+    {"escudo_ativo": true, "energia": 5, "expected": true, "description": "Escudo ativo bloqueia, mesmo com energia sobrando."},
+    {"escudo_ativo": false, "energia": 2, "expected": true, "description": "Sem escudo, mas com só 2 de energia, ainda bloqueia."},
+    {"escudo_ativo": false, "energia": 3, "expected": false, "description": "Sem escudo e com 3 de energia, não bloqueia."},
+    {"escudo_ativo": false, "energia": 4, "expected": false, "description": "Sem escudo e com 4 de energia, não bloqueia."}
+  ],
+  "hints": ["Basta UMA das duas situações para bloquear.", "Com escudo ativo e energia 5 o resultado precisa ser verdadeiro: and não serve.", "Use escudo_ativo or energia < 3."],
+  "action": "escudo_removido"
+}

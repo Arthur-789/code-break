@@ -1,0 +1,24 @@
+{
+  "id": "r02_torreta",
+  "title": "Reprogramar · Torreta Firewall",
+  "objective": "A torreta atira em qualquer alvo. Reprograme-a para atirar só em alvos com corrupção ACIMA de 50 (PATCH tem 0).",
+  "concept": "Comparação · reprogramação",
+  "rule": "comparison",
+  "variable": "corrupcao",
+  "code_kind": "condition",
+  "code_context": "if (TRECHO): disparar(alvo)  —  escreva somente a condição usando corrupcao.",
+  "code_examples": {"Python": "corrupcao > 50", "JavaScript": "corrupcao > 50", "C": "corrupcao > 50", "Java": "corrupcao > 50"},
+  "template": "if corrupcao {operador} {minimo}:\n    disparar(alvo)",
+  "fields": [
+    {"key": "operador", "label": "Operador", "options": [">", ">=", "<"], "default": ">="},
+    {"key": "minimo", "label": "Limite", "options": ["0", "50", "100"], "default": "0"}
+  ],
+  "cases": [
+    {"corrupcao": 0, "expected": false, "description": "PATCH (corrupção 0) não pode ser alvo."},
+    {"corrupcao": 50, "expected": false, "description": "Corrupção 50 ainda não é acima de 50."},
+    {"corrupcao": 80, "expected": true, "description": "Um drone corrompido (80) é alvo."},
+    {"corrupcao": 100, "expected": true, "description": "Corrupção 100 é alvo."}
+  ],
+  "hints": ["\"Acima de\" não inclui o próprio número.", "A condição deve ser falsa para 0 e 50 e verdadeira para 80 e 100.", "Use corrupcao > 50."],
+  "action": "reprogramar"
+}

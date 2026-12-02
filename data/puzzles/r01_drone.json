@@ -1,0 +1,19 @@
+{
+  "id": "r01_drone",
+  "title": "Reprogramar · Drone Sentinela",
+  "objective": "O drone persegue PATCH quando o sensor o vê. Reprograme-o para PARAR (e virar plataforma) quando o sensor NÃO vê PATCH.",
+  "concept": "Negação lógica · reprogramação",
+  "rule": "negation",
+  "variable": "sensor_ve_patch",
+  "code_kind": "condition",
+  "code_context": "if (TRECHO): parar_e_virar_plataforma()  —  escreva somente a condição.",
+  "code_examples": {"Python": "not sensor_ve_patch", "JavaScript": "!sensor_ve_patch", "C": "!sensor_ve_patch", "Java": "!sensor_ve_patch"},
+  "template": "if {condicao}:\n    parar_e_virar_plataforma()",
+  "fields": [{"key": "condicao", "label": "Condição", "options": ["sensor_ve_patch", "not sensor_ve_patch"], "default": "sensor_ve_patch"}],
+  "cases": [
+    {"sensor_ve_patch": true, "expected": false, "description": "Se o sensor vê PATCH, o drone não vira plataforma."},
+    {"sensor_ve_patch": false, "expected": true, "description": "Se o sensor não vê PATCH, o drone para e vira plataforma."}
+  ],
+  "hints": ["A ação deve acontecer quando o sensor NÃO vê PATCH.", "Com sensor_ve_patch = false, a condição precisa ser verdadeira.", "Negue sensor_ve_patch."],
+  "action": "reprogramar"
+}

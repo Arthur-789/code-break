@@ -237,7 +237,11 @@ func _case_summary(test_case: Dictionary) -> String:
 		state = "escudo %s + %d energia" % ["ligado" if bool(test_case.escudo_ativo) else "desligado", int(test_case.energia)]
 	elif test_case.has("sensor_ativo"):
 		state = "sensor %s" % ("ativo" if bool(test_case.sensor_ativo) else "inativo")
-	else:
+	elif test_case.has("sensor_ve_patch"):
+		state = "sensor %s PATCH" % ("vê" if bool(test_case.sensor_ve_patch) else "não vê")
+	elif test_case.has("corrupcao"):
+		state = "corrupção %d" % int(test_case.corrupcao)
+	elif test_case.has("escudo_ativo"):
 		state = "escudo %s" % ("ligado" if bool(test_case.escudo_ativo) else "desligado")
 	var expected: Variant = test_case.get("expected", false)
 	if typeof(expected) == TYPE_INT or typeof(expected) == TYPE_FLOAT:

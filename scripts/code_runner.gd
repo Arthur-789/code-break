@@ -14,7 +14,7 @@ static func validate(puzzle: Dictionary, language: String, source: String) -> Di
 	var results: Array[Dictionary] = []
 	var first_failure := ""
 	for test_case in puzzle.get("cases", []):
-		var execution: Dictionary = _run(String(puzzle.get("code_kind", "condition")), String(puzzle.get("rule", "")), language, code, test_case)
+		var execution: Dictionary = _run(puzzle, language, code, test_case)
 		if not execution.valid:
 			return _error(String(execution.error))
 		var expected: Variant = test_case.get("expected", false)
@@ -30,14 +30,14 @@ static func _error(message: String) -> Dictionary:
 	return {"passed": false, "results": [], "feedback": message}
 
 
-static func _run(kind: String, rule: String, language: String, code: String, test_case: Dictionary) -> Dictionary:
-	match kind:
+static func _run(puzzle: Dictionary, language: String, code: String, test_case: Dictionary) -> Dictionary:
+	match String(puzzle.get("code_kind", "condition")):
 		"assignment":
 			return _assignment(language, code, test_case)
 		"loop":
 			return _loop(language, code, test_case)
 		"condition":
-			return _condition(rule, language, code, test_case)
+			return _condition(puzzle, language, code, test_case)
 	return {"valid": false, "error": "Estrutura de desafio desconhecida."}
 
 
@@ -101,43 +101,64 @@ static func _loop(language: String, code: String, test_case: Dictionary) -> Dict
 	return {"valid": true, "value": count}
 
 
-static func _condition(rule: String, language: String, code: String, test_case: Dictionary) -> Dictionary:
+static func _condition(puzzle: Dictionary, language: String, code: String, test_case: Dictionary) -> Dictionary:
+	var rule := String(puzzle.get("rule", ""))
 	var expression := _strip_parens(code)
-	if rule == "threshold" or rule == "intro_condition":
-		var variable := "celulas" if rule == "threshold" else "vidas"
+	var comparison_variables := {"threshold": "celulas", "intro_condition": "vidas"}
+	var negation_variables := {"inverted_sensor": "sensor_ativo", "shield_open": "escudo_ativo"}
+	if rule == "comparison" or comparison_variables.has(rule):
+		var variable := String(puzzle.get("variable", comparison_variables.get(rule, "")))
 		var comparison := _comparison(variable, expression)
 		if comparison.is_empty():
 			return {"valid": false, "error": "Escreva uma comparação com " + variable + ", por exemplo: " + variable + " >= 3"}
 		return {"valid": true, "value": _compare(int(test_case.get(variable, 0)), comparison.operator, comparison.number)}
-	if rule == "inverted_sensor" or rule == "shield_open":
-		var variable := "sensor_ativo" if rule == "inverted_sensor" else "escudo_ativo"
+	if rule == "negation" or negation_variables.has(rule):
+		var variable := String(puzzle.get("variable", negation_variables.get(rule, "")))
 		var term := _boolean_term(variable, language, expression)
 		if term.is_empty():
 			return {"valid": false, "error": "Use " + variable + " ou sua negação na sintaxe de " + language + "."}
 		var value := bool(test_case.get(variable, false))
 		return {"valid": true, "value": not value if term.negated else value}
-	if rule == "boss_combined":
-		var conjunction := " and " if language == "Python" else "&&"
-		var parts := _split_top_level(expression, conjunction)
-		if parts.size() != 2:
-			return {"valid": false, "error": "Combine escudo e energia usando a sintaxe lógica de " + language + "."}
-		var shield_term := {}
-		var energy_comparison := {}
-		for part in parts:
-			var piece := _strip_parens(part)
-			if shield_term.is_empty():
-				shield_term = _boolean_term("escudo_ativo", language, piece)
-				if not shield_term.is_empty():
-					continue
-			if energy_comparison.is_empty():
-				energy_comparison = _comparison("energia", piece)
-		if shield_term.is_empty() or energy_comparison.is_empty():
-			return {"valid": false, "error": "Combine escudo e energia usando a sintaxe lógica de " + language + "."}
-		var shield := bool(test_case.get("escudo_ativo", false))
-		if shield_term.negated:
-			shield = not shield
-		return {"valid": true, "value": shield and _compare(int(test_case.get("energia", 0)), energy_comparison.operator, energy_comparison.number)}
+	if rule == "compound" or rule == "boss_combined":
+		return _compound(String(puzzle.get("bool_var", "escudo_ativo")), String(puzzle.get("num_var", "energia")), language, expression, test_case)
 	return {"valid": false, "error": "Condição de desafio desconhecida."}
+
+
+## A boolean term and a numeric comparison joined by the language's and/or, in any order.
+## The connector the player wrote is the one evaluated; the test cases decide if it is right.
+static func _compound(bool_var: String, num_var: String, language: String, expression: String, test_case: Dictionary) -> Dictionary:
+	var error := {"valid": false, "error": "Combine " + bool_var + " e " + num_var + " usando a sintaxe lógica de " + language + "."}
+	var connectors := {"and": " and ", "or": " or "} if language == "Python" else {"and": "&&", "or": "||"}
+	var parts: Array[String] = []
+	var connector := ""
+	for name in connectors:
+		var candidate := _split_top_level(expression, connectors[name])
+		if candidate.size() == 2:
+			if not connector.is_empty():
+				return error
+			parts = candidate
+			connector = name
+		elif candidate.size() > 2:
+			return error
+	if parts.size() != 2:
+		return error
+	var bool_term := {}
+	var comparison := {}
+	for part in parts:
+		var piece := _strip_parens(part)
+		if bool_term.is_empty():
+			bool_term = _boolean_term(bool_var, language, piece)
+			if not bool_term.is_empty():
+				continue
+		if comparison.is_empty():
+			comparison = _comparison(num_var, piece)
+	if bool_term.is_empty() or comparison.is_empty():
+		return error
+	var flag := bool(test_case.get(bool_var, false))
+	if bool_term.negated:
+		flag = not flag
+	var compared := _compare(int(test_case.get(num_var, 0)), comparison.operator, comparison.number)
+	return {"valid": true, "value": flag or compared if connector == "or" else flag and compared}
 
 
 ## Returns {operator, number} for "variable op N" or "N op variable" (normalized to variable on the left).

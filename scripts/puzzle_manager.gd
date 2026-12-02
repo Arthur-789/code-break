@@ -10,7 +10,11 @@ const PATHS := {
 	"p02_lasers": "res://data/puzzles/p02_lasers.json",
 	"p03_escudo": "res://data/puzzles/p03_escudo.json",
 	"p03_nucleo": "res://data/puzzles/p03_nucleo.json",
+	"p03_bloqueio": "res://data/puzzles/p03_bloqueio.json",
+	"r01_drone": "res://data/puzzles/r01_drone.json",
+	"r02_torreta": "res://data/puzzles/r02_torreta.json",
 }
+const BOSS_PUZZLES := ["p03_escudo", "p03_nucleo", "p03_bloqueio"]
 
 var puzzles: Dictionary = {}
 var drafts: Dictionary = {}
@@ -84,7 +88,12 @@ func is_solved(puzzle_id: String) -> bool:
 
 
 func clear_boss_progress() -> void:
-	for puzzle_id in ["p03_escudo", "p03_nucleo"]:
+	for puzzle_id in BOSS_PUZZLES:
 		solved.erase(puzzle_id)
 		drafts.erase(puzzle_id)
 		attempts.erase(puzzle_id)
+
+
+## World input declared by the puzzle, e.g. {"cells": 3, "consume": true} (GDD v1.0 §3.4).
+func requirement(puzzle_id: String) -> Dictionary:
+	return get_puzzle(puzzle_id).get("requires", {})

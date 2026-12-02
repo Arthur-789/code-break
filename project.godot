@@ -6,6 +6,10 @@ config/name="CODE//BREAK"
 run/main_scene="res://scenes/main.tscn"
 config/description="Uma aventura de plataforma em que lógica muda o mundo."
 
+[autoload]
+
+GameState="*res://scripts/game_state.gd"
+
 [display]
 
 window/size/viewport_width=1280
