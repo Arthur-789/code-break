@@ -1,0 +1,82 @@
+{
+  "id": "k1_padrao",
+  "title": "2-4 · Kernel Loop: prever o padrão",
+  "objective": "O Kernel repete 4 golpes em ciclo. Descubra qual golpe vem no passo i, para qualquer i, e trave o primeiro anel.",
+  "concept": "Índice com resto da divisão (%)",
+  "code_kind": "list_index",
+  "list_var": "padrao",
+  "code_template": "padrao[{indice}]",
+  "template": "golpe = padrao[{indice}]\nproteger(golpe)",
+  "fields": [
+    {
+      "key": "indice",
+      "label": "Índice",
+      "options": [
+        "i",
+        "i % 4",
+        "i % 3",
+        "i + 1"
+      ],
+      "default": "i"
+    }
+  ],
+  "code_context": "Escreva só o acesso ao padrão. Em C, o tamanho está na variável tamanho.",
+  "code_examples": {
+    "Python": "padrao[i % 4]",
+    "JavaScript": "padrao[i % 4]",
+    "C": "padrao[i % 4]",
+    "Java": "padrao[i % 4]"
+  },
+  "cases": [
+    {
+      "padrao": [
+        "martelo_esq",
+        "martelo_dir",
+        "onda",
+        "pausa"
+      ],
+      "i": 0,
+      "expected": "martelo_esq",
+      "description": "Passo 0: martelo esquerdo."
+    },
+    {
+      "padrao": [
+        "martelo_esq",
+        "martelo_dir",
+        "onda",
+        "pausa"
+      ],
+      "i": 3,
+      "expected": "pausa",
+      "description": "Passo 3: pausa."
+    },
+    {
+      "padrao": [
+        "martelo_esq",
+        "martelo_dir",
+        "onda",
+        "pausa"
+      ],
+      "i": 4,
+      "expected": "martelo_esq",
+      "description": "Passo 4: o ciclo recomeça no martelo esquerdo."
+    },
+    {
+      "padrao": [
+        "martelo_esq",
+        "martelo_dir",
+        "onda",
+        "pausa"
+      ],
+      "i": 9,
+      "expected": "martelo_dir",
+      "description": "Passo 9: martelo direito."
+    }
+  ],
+  "hints": [
+    "Depois do passo 3 o ciclo volta ao começo.",
+    "O resto da divisão por 4 sempre fica entre 0 e 3.",
+    "Use padrao[i % 4]."
+  ],
+  "action": "escudo_removido"
+}

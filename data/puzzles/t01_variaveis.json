@@ -1,19 +1,51 @@
 {
   "id": "t01_variaveis",
-  "title": "FASE 01 · Variáveis",
-  "objective": "Guarde em carga o valor de energia acrescido de 2.",
+  "title": "1-1 · Variáveis",
+  "objective": "O elevador sobe carga andares. Guarde em carga o valor de energia acrescido de 2.",
   "concept": "Variáveis e atribuição",
   "rule": "intro_variables",
   "code_kind": "assignment",
-  "code_examples": {"Python": "carga = energia + 2", "JavaScript": "let carga = energia + 2;", "C": "int carga = energia + 2;", "Java": "int carga = energia + 2;"},
+  "code_examples": {
+    "Python": "carga = energia + 2",
+    "JavaScript": "let carga = energia + 2;",
+    "C": "int carga = energia + 2;",
+    "Java": "int carga = energia + 2;"
+  },
   "code_context": "Complete a atribuição de carga. O terminal testa diferentes valores de energia.",
-  "fields": [{"key": "bonus", "label": "Valor somado", "options": ["1", "2", "3"], "default": "1"}],
+  "fields": [
+    {
+      "key": "bonus",
+      "label": "Valor somado",
+      "options": [
+        "1",
+        "2",
+        "3"
+      ],
+      "default": "1"
+    }
+  ],
   "template": "carga = energia + {bonus}",
   "cases": [
-    {"energia": 0, "expected": 2, "description": "Energia 0 deve produzir carga 2."},
-    {"energia": 2, "expected": 4, "description": "Energia 2 deve produzir carga 4."},
-    {"energia": 5, "expected": 7, "description": "Energia 5 deve produzir carga 7."}
+    {
+      "energia": 0,
+      "expected": 2,
+      "description": "Energia 0 deve produzir carga 2."
+    },
+    {
+      "energia": 2,
+      "expected": 4,
+      "description": "Energia 2 deve produzir carga 4."
+    },
+    {
+      "energia": 5,
+      "expected": 7,
+      "description": "Energia 5 deve produzir carga 7."
+    }
   ],
-  "hints": ["Uma variável guarda o resultado de uma expressão.", "O novo valor é a energia atual mais 2.", "Escreva uma atribuição a carga usando energia + 2."],
+  "hints": [
+    "Uma variável guarda o resultado de uma expressão.",
+    "O novo valor é a energia atual mais 2.",
+    "Escreva uma atribuição a carga usando energia + 2."
+  ],
   "action": "etapa_variaveis"
 }

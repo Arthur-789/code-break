@@ -57,4 +57,4 @@ O protótipo usa resolução de referência 1280 × 720, arte geométrica desenh
 
 ## Estado e validação
 
-A implementação, os testes automatizados e o pacote Windows local estão concluídos para esta versão. A suíte contém 96 verificações. Faltam playtests externos para medir clareza, ritmo, dificuldade e duração real, seguidos dos ajustes apontados por essas sessões. O [plano](../PLANO_INICIAL.md) e o [roteiro manual](../tests/MANUAL.md) detalham essa validação.
+A implementação, os testes automatizados e o pacote Windows local estão concluídos para esta versão. A suíte continha 96 verificações em 05/11/2026; na Iteração 2 passou a 165 e roda no GitHub Actions. O [SGDD](SGDD.md) e o [roadmap](ROADMAP.md) registram as mudanças da Iteração 2. Faltam playtests externos para medir clareza, ritmo, dificuldade e duração real, seguidos dos ajustes apontados por essas sessões. O [plano](../PLANO_INICIAL.md) e o [roteiro manual](../tests/MANUAL.md) detalham essa validação.

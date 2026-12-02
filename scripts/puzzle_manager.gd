@@ -2,15 +2,11 @@ extends RefCounted
 
 const Validator = preload("res://scripts/puzzle_validator.gd")
 const CodeRunner = preload("res://scripts/code_runner.gd")
-const PATHS := {
-	"t01_variaveis": "res://data/puzzles/t01_variaveis.json",
-	"t02_condicionais": "res://data/puzzles/t02_condicionais.json",
-	"t03_loops": "res://data/puzzles/t03_loops.json",
-	"p01_ponte": "res://data/puzzles/p01_ponte.json",
-	"p02_lasers": "res://data/puzzles/p02_lasers.json",
-	"p03_escudo": "res://data/puzzles/p03_escudo.json",
-	"p03_nucleo": "res://data/puzzles/p03_nucleo.json",
-}
+const PUZZLE_IDS := [
+	"t01_variaveis", "t02_condicionais", "t03_loops", "p01_ponte", "p02_lasers",
+	"p03_escudo", "p03_nucleo", "p03_bloqueio", "r01_drone", "r02_torreta",
+	"p04_gerador", "p05_matriz", "r03_verme", "k1_padrao", "k2_offbyone", "k3_ciclo",
+]
 
 var puzzles: Dictionary = {}
 var drafts: Dictionary = {}
@@ -20,8 +16,8 @@ var solved: Dictionary = {}
 
 
 func _init() -> void:
-	for puzzle_id in PATHS:
-		var file := FileAccess.open(PATHS[puzzle_id], FileAccess.READ)
+	for puzzle_id in PUZZLE_IDS:
+		var file := FileAccess.open("res://data/puzzles/%s.json" % puzzle_id, FileAccess.READ)
 		if file == null:
 			push_error("Puzzle missing: " + String(puzzle_id))
 			continue
@@ -83,8 +79,14 @@ func is_solved(puzzle_id: String) -> bool:
 	return bool(solved.get(puzzle_id, false))
 
 
-func clear_boss_progress() -> void:
-	for puzzle_id in ["p03_escudo", "p03_nucleo"]:
+## Forgets the boss terminals of the current encounter (their ids come from the boss).
+func clear_boss_progress(puzzle_ids: Array) -> void:
+	for puzzle_id in puzzle_ids:
 		solved.erase(puzzle_id)
 		drafts.erase(puzzle_id)
 		attempts.erase(puzzle_id)
+
+
+## World input declared by the puzzle, e.g. {"cells": 3, "consume": true} (GDD v1.0 §3.4).
+func requirement(puzzle_id: String) -> Dictionary:
+	return get_puzzle(puzzle_id).get("requires", {})

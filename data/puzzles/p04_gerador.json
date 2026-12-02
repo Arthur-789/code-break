@@ -1,0 +1,75 @@
+{
+  "id": "p04_gerador",
+  "title": "2-2 · Fábrica Fork-Bomb",
+  "objective": "O gerador cria Bit-Ratos sem parar: o loop nunca termina. Ache a linha errada e faça-o parar depois de limite Bit-Ratos, ou na hora se for desativado.",
+  "concept": "while e condição de parada · depuração",
+  "guided_mode": "debug",
+  "code_kind": "while",
+  "counter_var": "gerados",
+  "evaluated_line": 1,
+  "program": [
+    {
+      "text": "gerados = 0",
+      "options": [
+        "gerados = 0",
+        "gerados = 1"
+      ]
+    },
+    {
+      "text": "while ativo:",
+      "options": [
+        "while ativo:",
+        "while ativo and gerados < limite:",
+        "while ativo or gerados < limite:",
+        "while ativo and gerados <= limite:"
+      ]
+    },
+    {
+      "text": "    gerar_bit_rato()",
+      "options": [
+        "    gerar_bit_rato()",
+        "    gerar_bit_rato(2)"
+      ]
+    },
+    {
+      "text": "    gerados += 1",
+      "options": [
+        "    gerados += 1",
+        "    gerados += 2"
+      ]
+    }
+  ],
+  "code_context": "Reescreva só a linha do while, a que causa o loop infinito.",
+  "code_examples": {
+    "Python": "while ativo and gerados < limite:",
+    "JavaScript": "while (ativo && gerados < limite) {",
+    "C": "while (ativo && gerados < limite) {",
+    "Java": "while (ativo && gerados < limite) {"
+  },
+  "cases": [
+    {
+      "ativo": true,
+      "limite": 3,
+      "expected": 3,
+      "description": "Ativo com limite 3: gera exatamente 3 Bit-Ratos."
+    },
+    {
+      "ativo": true,
+      "limite": 5,
+      "expected": 5,
+      "description": "Ativo com limite 5: gera exatamente 5."
+    },
+    {
+      "ativo": false,
+      "limite": 3,
+      "expected": 0,
+      "description": "Desativado: não gera nenhum."
+    }
+  ],
+  "hints": [
+    "Um while repete enquanto a condição for verdadeira. Se nada a torna falsa, ele nunca para.",
+    "gerados aumenta a cada volta: compare-o com limite.",
+    "As duas coisas precisam valer ao mesmo tempo: while ativo and gerados < limite:"
+  ],
+  "action": "gerador_desligado"
+}

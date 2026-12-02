@@ -1,28 +1,83 @@
 {
   "id": "p03_nucleo",
-  "title": "P03 · Guardião: núcleo",
-  "objective": "Dispare apenas com escudo desligado E pelo menos 3 células de energia.",
+  "title": "1-4 · Guardião: núcleo",
+  "objective": "Dispare apenas com escudo desligado E pelo menos 3 células de energia. As células vêm de projéteis rebatidos.",
   "concept": "Condição composta",
   "rule": "boss_combined",
   "code_kind": "condition",
   "code_context": "Falta a condição do if. Combine escudo desligado e energia suficiente.",
-  "code_examples": {"Python": "not escudo_ativo and energia >= 3", "JavaScript": "!escudo_ativo && energia >= 3", "C": "!escudo_ativo && energia >= 3", "Java": "!escudo_ativo && energia >= 3"},
+  "code_examples": {
+    "Python": "not escudo_ativo and energia >= 3",
+    "JavaScript": "!escudo_ativo && energia >= 3",
+    "C": "!escudo_ativo && energia >= 3",
+    "Java": "!escudo_ativo && energia >= 3"
+  },
   "template": "if ({condicao}) and energia {operador} {minimo}:\n    disparar_mecanismo()",
   "fields": [
-    {"key": "condicao", "label": "Escudo", "options": ["escudo_ativo", "not escudo_ativo"], "default": "escudo_ativo"},
-    {"key": "operador", "label": "Operador", "options": [">=", ">", "=="], "default": ">"},
-    {"key": "minimo", "label": "Energia", "options": ["2", "3", "4"], "default": "3"}
+    {
+      "key": "condicao",
+      "label": "Escudo",
+      "options": [
+        "escudo_ativo",
+        "not escudo_ativo"
+      ],
+      "default": "escudo_ativo"
+    },
+    {
+      "key": "operador",
+      "label": "Operador",
+      "options": [
+        ">=",
+        ">",
+        "=="
+      ],
+      "default": ">"
+    },
+    {
+      "key": "minimo",
+      "label": "Energia",
+      "options": [
+        "2",
+        "3",
+        "4"
+      ],
+      "default": "3"
+    }
   ],
   "cases": [
-    {"escudo_ativo": true, "energia": 3, "expected": false, "description": "Escudo ativo bloqueia o disparo, mesmo com 3 células."},
-    {"escudo_ativo": false, "energia": 2, "expected": false, "description": "Escudo desligado com 2 células ainda não basta."},
-    {"escudo_ativo": false, "energia": 3, "expected": true, "description": "Escudo desligado com 3 células permite disparar."},
-    {"escudo_ativo": false, "energia": 4, "expected": true, "description": "Escudo desligado com 4 células também permite disparar."}
+    {
+      "escudo_ativo": true,
+      "energia": 3,
+      "expected": false,
+      "description": "Escudo ativo bloqueia o disparo, mesmo com 3 células."
+    },
+    {
+      "escudo_ativo": false,
+      "energia": 2,
+      "expected": false,
+      "description": "Escudo desligado com 2 células ainda não basta."
+    },
+    {
+      "escudo_ativo": false,
+      "energia": 3,
+      "expected": true,
+      "description": "Escudo desligado com 3 células permite disparar."
+    },
+    {
+      "escudo_ativo": false,
+      "energia": 4,
+      "expected": true,
+      "description": "Escudo desligado com 4 células também permite disparar."
+    }
   ],
   "hints": [
     "As duas partes da condição precisam ser verdadeiras ao mesmo tempo.",
     "O escudo deve estar desligado; a energia 3 já é suficiente.",
     "Negue escudo_ativo e compare energia com >= 3."
   ],
-  "action": "escudo_removido"
+  "action": "escudo_removido",
+  "requires": {
+    "cells": 3,
+    "consume": true
+  }
 }

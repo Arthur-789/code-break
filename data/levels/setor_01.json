@@ -1,0 +1,54 @@
+{
+  "id": "setor_01",
+  "name": "Setor 01 · Inicialização",
+  "world_width": 4560,
+  "fall_limit_y": 760,
+  "floors": [[0, 620, 300, 100], [420, 620, 460, 100], [960, 460, 240, 260], [1200, 620, 150, 100], [1670, 620, 480, 100], [2580, 620, 300, 100], [3000, 620, 1560, 100]],
+  "platforms": [[1800, 540, 120, 18], [2830, 460, 120, 18]],
+  "pits": [[300, 620, 120, 100], [1350, 620, 320, 100], [2150, 620, 430, 100], [2880, 620, 120, 100]],
+  "rooms": [
+    {"id": "1-1", "name": "Despertar", "x": 0, "spawn": [100, 575], "objectives": [
+      {"until": "etapa_variaveis", "text": "1-1 DESPERTAR · Ligue o elevador no terminal de variáveis"},
+      {"text": "1-1 DESPERTAR · Suba no elevador e siga em frente"}
+    ]},
+    {"id": "1-2", "name": "Ponte de Energia", "x": 1200, "spawn": [1240, 575], "objectives": [
+      {"until": "etapa_condicionais", "text": "1-2 PONTE · Colete células e abra a porta de segurança"},
+      {"until": "ponte_ativada", "text": "1-2 PONTE · Restaure a ponte (exige 3 células)"},
+      {"text": "1-2 PONTE · Atravesse a ponte"}
+    ]},
+    {"id": "1-3", "name": "Corredor Instável", "x": 2580, "spawn": [2620, 575], "objectives": [
+      {"until": "lasers_desligados", "text": "1-3 CORREDOR · Desligue os lasers"},
+      {"text": "1-3 CORREDOR · Passe pela torreta e siga para a arena"}
+    ]},
+    {"id": "1-4", "name": "Arena do Firewall", "x": 3600, "spawn": [3640, 575], "objectives": [
+      {"text": "1-4 ARENA · Enfrente o Guardião do Firewall"}
+    ]}
+  ],
+  "terminals": [
+    {"puzzle": "t01_variaveis", "pos": [820, 560]},
+    {"puzzle": "t02_condicionais", "pos": [1960, 560]},
+    {"puzzle": "p01_ponte", "pos": [2100, 560]},
+    {"puzzle": "p02_lasers", "pos": [3120, 560]}
+  ],
+  "elevator": {"rect": [880, 620, 80, 100], "rise": 160, "armed_by": "etapa_variaveis", "floors": 4},
+  "gates": [{"rect": [2000, 395, 18, 225], "opened_by": "etapa_condicionais"}],
+  "bridge": {"rect": [2150, 620, 430, 28], "armed_by": "ponte_ativada", "requires_cells": 3},
+  "lasers": {"rect": [3200, 455, 70, 165], "disabled_by": "lasers_desligados"},
+  "capsules": [[1720, 590], [1860, 512], [1930, 590], [2890, 432]],
+  "signs": [
+    {"pos": [40, 400], "text": "A/D: mover · ESPAÇO: pular (segure = mais alto)"},
+    {"pos": [450, 360], "text": "J: Pulso de Depuração · destrói Bit-Ratos"},
+    {"pos": [740, 450], "text": "E: acessar terminal"},
+    {"pos": [1215, 400], "text": "K ou SHIFT: dash · atravessa vãos largos"},
+    {"pos": [1690, 400], "text": "Células de energia alimentam os terminais"},
+    {"pos": [2600, 330], "text": "Inimigo atordoado mostra { } · aperte E perto dele para reprogramar"},
+    {"pos": [3290, 400], "text": "Pulso no momento certo REBATE projéteis de núcleo branco"}
+  ],
+  "enemies": [
+    {"type": "bit_rato", "range": [520, 760], "y": 620},
+    {"type": "drone", "center": [1760, 572], "amplitude": 50},
+    {"type": "drone", "center": [2760, 572], "amplitude": 50, "reprogram": "r01_drone", "anchor": [2760, 556]},
+    {"type": "turret", "pos": [3460, 620], "facing": -1, "reprogram": "r02_torreta"}
+  ],
+  "arena": {"trigger_x": 3700, "left_x": 3620, "right_x": 4400, "boss": [4300, 620], "terminal": [3850, 560], "portal": [4440, 520, 74, 100]}
+}

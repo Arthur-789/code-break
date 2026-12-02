@@ -1,6 +1,6 @@
 # CODE//BREAK — plano de desenvolvimento e testes
 
-**Estado em 05/11/2026:** protótipo jogável implementado em Godot 4.7.2. Este plano acompanha o trabalho realizado e o que falta validar. O [GDD v0.1](<GDD_CODE_BREAK_v0.1 (1).pdf>) registra a concepção original; o [GDD v0.2](docs/GDD_v0.2.md) descreve a versão atual.
+**Estado em 02/12/2026 (Iteração 2):** protótipo jogável implementado em Godot 4.7.2. Este plano acompanha o trabalho realizado e o que falta validar. O cronograma por iteração está no [roadmap](docs/ROADMAP.md). O [GDD v0.1](<GDD_CODE_BREAK_v0.1 (1).pdf>) registra a concepção original; o [GDD v0.2](docs/GDD_v0.2.md) descreve a versão atual.
 
 ## Objetivo da entrega
 
@@ -18,8 +18,8 @@ O foco da avaliação continua sendo clareza das instruções, curva de aprendiz
 | Seleção guiada e escrita de trechos em quatro linguagens | Implementado | Casos de teste, feedback, dicas e rascunhos |
 | Animação procedural de PATCH, drones e Guardião | Implementado | Capturas locais e inspeção visual |
 | Menus, pausa, HUD, música e efeitos | Implementado | Build Windows e regressão |
-| Testes automatizados | Implementado | 96 verificações passando em 05/11/2026 |
-| Playtest com participantes externos | Pendente | Roteiro em [tests/MANUAL.md](tests/MANUAL.md) |
+| Testes automatizados e CI | Implementado | 165 verificações passando em 02/12/2026; GitHub Actions a cada push |
+| Playtest com participantes externos | Pendente | Roteiro em [tests/MANUAL.md](tests/MANUAL.md); registro em [docs/playtests/rodada_01.md](docs/playtests/rodada_01.md) |
 | Arte final, ajuste de dificuldade e ritmo | Pendente | Decidir a partir dos playtests |
 
 ## Decisões técnicas
@@ -32,6 +32,8 @@ As três primeiras etapas funcionam como salas curtas no mesmo cenário. A progr
 
 ## Próximos marcos
 
+O detalhamento por iteração da disciplina está em [docs/ROADMAP.md](docs/ROADMAP.md).
+
 | Marco | Trabalho | Critério de conclusão |
 | --- | --- | --- |
 | 1. Playtest inicial | Observar jogadores iniciantes e familiarizados com programação, sem explicar soluções durante a tentativa. | Registrar bloqueios, tentativas, mortes, tempo e percepção das mudanças no mundo. |
@@ -41,7 +43,7 @@ As três primeiras etapas funcionam como salas curtas no mesmo cenário. A progr
 
 ## Estratégia de verificação
 
-1. **Regras dos puzzles:** casos positivos, negativos e de limite para os sete desafios; verificar as quatro sintaxes no modo escrito e respostas incorretas no modo guiado.
+1. **Regras dos puzzles:** casos positivos, negativos e de limite para os sete desafios; verificar as quatro sintaxes e as formas equivalentes no modo escrito e respostas incorretas no modo guiado.
 2. **Integração:** nenhuma barreira, armadilha ou segmento do chefe muda antes de um acerto; acertos repetidos não duplicam a ação.
 3. **Fluxo:** abrir e fechar terminais, preservar rascunhos, pausar, morrer, voltar ao checkpoint, reiniciar e concluir no portal.
 4. **Visual:** inspecionar legibilidade em 1280 × 720, animações de PATCH e inimigos, identificação das passagens e feedback de acerto/erro.
