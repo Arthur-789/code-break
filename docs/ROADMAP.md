@@ -68,6 +68,8 @@ O design-alvo está no [GDD v1.0](GDD_v1.0.md) ([PDF](GDD_v1.0.pdf)). Cada linha
 ### Iteração 4 — Setor 02 e narrativa
 **Meta:** do Setor 01 ao fim do Setor 02, com SINAL e novos tipos de desafio.
 
+**Estado (02/12/2026):** parcial. A lógica de 4.1 e 4.2 (interpretador `while`/`list_index`, validação de Depuração e Blocos e os 6 puzzles do Setor 02) está pronta e testada. O restante foi dividido em cartões no [BACKLOG.md](../BACKLOG.md) da raiz, que passa a ser a lista de trabalho da equipe.
+
 | # | Tarefa | Papel | Critério de aceite | GDD |
 | --- | --- | --- | --- | --- |
 | 4.1 | Novos `code_kind`: `while` (condição de parada) e `list_index` | PZ | Testes de equivalência e de off-by-one nas 4 linguagens | §4, §15 |

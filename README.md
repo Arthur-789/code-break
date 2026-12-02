@@ -13,6 +13,7 @@ O projeto foi criado para a disciplina de Projeto de Jogos Digitais (BCC/UFAPE).
 | [GDD v1.0](docs/GDD_v1.0.md) ([PDF](docs/GDD_v1.0.pdf)) | Design-alvo: 3 setores, combate híbrido, 7 inimigos e 3 chefes |
 | [SGDD](docs/SGDD.md) | O jogo do início ao fim, com listas de arte, som e programação |
 | [One-Page GDD](docs/ONE_PAGE_GDD.md) | Resumo em uma página |
+| [**BACKLOG.md**](BACKLOG.md) | **Tudo o que falta, em cartões para a equipe pegar** |
 | [Roadmap](docs/ROADMAP.md) | Backlog das iterações 3 a 5, com papéis e critérios de aceite |
 | [Iteração 2](docs/iteracoes/ITERACAO_02.md), [Iteração 3](docs/iteracoes/ITERACAO_03.md) | Relatórios das iterações |
 | [Plano de testes](PLANO_INICIAL.md), [roteiro manual](tests/MANUAL.md), [playtests](docs/playtests/) | Verificação e playtests |
@@ -93,7 +94,7 @@ godot --headless --path . --script res://tests/test_game.gd
 
 Os mesmos comandos funcionam no Linux e no macOS (bash). A cada push, o GitHub Actions roda essa suíte automaticamente com o Godot 4.7.2 ([.github/workflows/tests.yml](.github/workflows/tests.yml)).
 
-A suíte atual executa **240 verificações**: regras e sintaxe nas quatro linguagens, regras de level design calculadas a partir da física de PATCH, travessias reais com teclas simuladas, kit de combate, inimigos, reprogramação, células, as 3 fases do Guardião, opções, HUD, progressão, combate, colisões e reinício. Para verificar legibilidade, controles e ritmo, siga [tests/MANUAL.md](tests/MANUAL.md). Os playtests com participantes externos ainda estão pendentes.
+A suíte atual executa **275 verificações**: regras e sintaxe nas quatro linguagens (incluindo `while`, listas, Depuração e Blocos), regras de level design calculadas a partir da física de PATCH, travessias reais com teclas simuladas, kit de combate, inimigos, reprogramação, células, as 3 fases do Guardião, opções, HUD, progressão, combate, colisões e reinício. Para verificar legibilidade, controles e ritmo, siga [tests/MANUAL.md](tests/MANUAL.md). Os playtests com participantes externos ainda estão pendentes.
 
 Para gerar capturas locais de algumas telas, execute `godot --path . --script res://tests/capture_screens.gd`. As imagens ficam em `tmp/screenshots/` e não entram no Git.
 
