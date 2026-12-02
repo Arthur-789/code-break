@@ -3,7 +3,7 @@
 **Versão:** Iteração 2 · 02/12/2026
 **Base:** modelo SGDD de Motta e Trigueiro Junior (SBGames 2013), recomendado para projetos acadêmicos nos slides de GDD da disciplina. Complementa o [GDD v0.1](<../GDD_CODE_BREAK_v0.1 (1).pdf>) e o [GDD v0.2](GDD_v0.2.md).
 
-> Este SGDD descreve o **Setor 01 como ele está no protótipo atual**. O jogo completo (3 setores, combate híbrido, novos inimigos e chefes) está no [GDD v1.0](GDD_v1.0.md).
+> Este SGDD descreve o **Setor 01 da Iteração 2** (vertical slice). A Iteração 3 reorganizou o setor conforme o GDD v1.0: veja o [relatório da Iteração 3](iteracoes/ITERACAO_03.md). O jogo completo (3 setores, combate híbrido, novos inimigos e chefes) está no [GDD v1.0](GDD_v1.0.md).
 
 ## Enredo em uma frase
 

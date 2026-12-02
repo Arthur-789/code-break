@@ -48,6 +48,8 @@ O design-alvo está no [GDD v1.0](GDD_v1.0.md) ([PDF](GDD_v1.0.pdf)). Cada linha
 ### Iteração 3 — Fundação e Setor 01 reorganizado
 **Meta:** o Setor 01 completo com o novo kit de combate, sobre a arquitetura nova.
 
+**Estado (02/12/2026):** 3.2 a 3.11 implementados e cobertos por 240 verificações; 3.1 e 3.12 dependem dos playtests. Detalhes e limitações no [relatório da Iteração 3](iteracoes/ITERACAO_03.md).
+
 | # | Tarefa | Papel | Critério de aceite | GDD |
 | --- | --- | --- | --- | --- |
 | 3.1 | Corrigir os problemas da rodada 1 de playtest (frequência × impacto) | GD/QA | Bloqueios de progressão resolvidos antes de qualquer conteúdo novo | §16.4 |
