@@ -69,6 +69,8 @@ godot --headless --editor --path . --quit
 godot --headless --path . --script res://tests/test_game.gd
 ```
 
+Os mesmos comandos funcionam no Linux e no macOS (bash). A cada push, o GitHub Actions roda essa suíte automaticamente com o Godot 4.7.2 ([.github/workflows/tests.yml](.github/workflows/tests.yml)).
+
 A suíte atual executa **96 verificações** de regras, sintaxe nas quatro linguagens, progressão, combate, colisões e reinício. Para verificar legibilidade, controles e ritmo, siga [tests/MANUAL.md](tests/MANUAL.md). Os playtests com participantes externos ainda estão pendentes.
 
 Para gerar capturas locais de algumas telas, execute `godot --path . --script res://tests/capture_screens.gd`. As imagens ficam em `tmp/screenshots/` e não entram no Git.
