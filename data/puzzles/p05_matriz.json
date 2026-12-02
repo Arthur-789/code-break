@@ -1,0 +1,71 @@
+{
+  "id": "p05_matriz",
+  "title": "2-3 · Matriz de lasers",
+  "objective": "A saída é sempre o ÚLTIMO laser da grade, mas cada grade tem um tamanho. Escreva o acesso ao último laser de qualquer grade.",
+  "concept": "Listas, índice e o limite len(lista) - 1",
+  "code_kind": "list_index",
+  "list_var": "lasers",
+  "code_template": "lasers[{indice}]",
+  "template": "saida = lasers[{indice}]",
+  "fields": [
+    {
+      "key": "indice",
+      "label": "Índice",
+      "options": [
+        "len(lasers)",
+        "len(lasers) - 1",
+        "len(lasers) - 2",
+        "4"
+      ],
+      "default": "len(lasers)"
+    }
+  ],
+  "code_context": "Escreva só o acesso à lista. Em C, o tamanho está na variável tamanho.",
+  "code_examples": {
+    "Python": "lasers[len(lasers) - 1]",
+    "JavaScript": "lasers[lasers.length - 1]",
+    "C": "lasers[tamanho - 1]",
+    "Java": "lasers[lasers.length - 1]"
+  },
+  "cases": [
+    {
+      "lasers": [
+        "A0",
+        "A1",
+        "A2"
+      ],
+      "expected": "A2",
+      "description": "Grade de 3 lasers: a saída é A2."
+    },
+    {
+      "lasers": [
+        "B0",
+        "B1",
+        "B2",
+        "B3",
+        "B4"
+      ],
+      "expected": "B4",
+      "description": "Grade de 5 lasers (esta sala): a saída é B4."
+    },
+    {
+      "lasers": [
+        "C0",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "expected": "C6",
+      "description": "Grade de 7 lasers: a saída é C6."
+    }
+  ],
+  "hints": [
+    "Listas começam no índice 0.",
+    "Numa lista de 5 itens, o último índice é 4, e não 5.",
+    "Use o tamanho menos 1: lasers[len(lasers) - 1]."
+  ],
+  "action": "matriz_aberta"
+}

@@ -1,7 +1,18 @@
 extends RefCounted
 
+const CodeRunner = preload("res://scripts/code_runner.gd")
+const BLOCK_STEP_LIMIT := 60
+
+
 ## Evaluates a small, predefined grammar. Player text is never executed.
 static func validate(puzzle: Dictionary, answer: Dictionary) -> Dictionary:
+	match String(puzzle.get("guided_mode", "fields")):
+		"debug":
+			return _validate_debug(puzzle, answer)
+		"blocks":
+			return _compare_cases(puzzle, func(test_case): return run_blocks(puzzle, answer.get("order", []), test_case))
+	if puzzle.has("code_template"):
+		return CodeRunner.validate(puzzle, "Python", compose_template(String(puzzle.code_template), answer))
 	var results: Array[Dictionary] = []
 	var passed := true
 	var first_failure := ""
@@ -74,3 +85,61 @@ static func _condition(expression: String, variable: String, value: bool) -> boo
 	if expression == "not " + variable:
 		return not value
 	return false
+
+
+static func compose_template(template: String, answer: Dictionary) -> String:
+	var code := template
+	for key in answer:
+		code = code.replace("{" + String(key) + "}", String(answer[key]))
+	return code
+
+
+## Debug mode: the player replaces exactly one line. The program's evaluated line (the one the
+## puzzle tests) is run through the same interpreter as typed code, in Python syntax.
+static func debug_line(puzzle: Dictionary, answer: Dictionary) -> String:
+	var program: Array = puzzle.get("program", [])
+	var target := int(puzzle.get("evaluated_line", 0))
+	if int(answer.get("line", -1)) == target and answer.has("text"):
+		return String(answer.text)
+	return String(program[target].get("text", "")) if target < program.size() else ""
+
+
+static func _validate_debug(puzzle: Dictionary, answer: Dictionary) -> Dictionary:
+	var result := CodeRunner.validate(puzzle, "Python", debug_line(puzzle, answer))
+	var chosen := int(answer.get("line", -1))
+	if not result.passed and chosen >= 0 and chosen != int(puzzle.get("evaluated_line", 0)):
+		result["feedback"] = "A linha %d não causava o erro. %s" % [chosen + 1, String(result.get("feedback", ""))]
+	return result
+
+
+## Blocks mode: one turn runs the blocks in the chosen order. `action` records i,
+## `count` adds one to i and `stop` leaves the loop when i == n.
+static func run_blocks(puzzle: Dictionary, order: Array, test_case: Dictionary) -> Array:
+	var blocks: Array = puzzle.get("blocks", [])
+	var n := int(test_case.get("n", 0))
+	var index := 0
+	var actions: Array = []
+	for _turn in range(BLOCK_STEP_LIMIT):
+		for block_index in order:
+			match String(blocks[int(block_index)].get("op", "")):
+				"action":
+					actions.append(index)
+				"count":
+					index += 1
+				"stop":
+					if index == n:
+						return actions
+	return actions
+
+
+static func _compare_cases(puzzle: Dictionary, evaluate: Callable) -> Dictionary:
+	var results: Array[Dictionary] = []
+	var first_failure := ""
+	for test_case in puzzle.get("cases", []):
+		var actual: Variant = evaluate.call(test_case)
+		var expected: Variant = test_case.get("expected", false)
+		var ok: bool = CodeRunner.values_equal(actual, expected)
+		results.append({"description": String(test_case.get("description", "")), "passed": ok, "actual": actual, "expected": expected})
+		if not ok and first_failure.is_empty():
+			first_failure = String(test_case.get("description", "")) + " (esperado: %s; obtido: %s)" % [CodeRunner.display(expected), CodeRunner.display(actual)]
+	return {"passed": first_failure.is_empty(), "results": results, "feedback": first_failure}

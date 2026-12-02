@@ -1,0 +1,64 @@
+{
+  "id": "k2_offbyone",
+  "title": "2-4 · Kernel Loop: o passo esquecido",
+  "objective": "O Kernel ganhou um golpe a mais e a rotina de proteção pula um passo. Ache a linha errada: a proteção deve cobrir os passos 0 até limite - 1.",
+  "concept": "Off-by-one no range · depuração",
+  "guided_mode": "debug",
+  "code_kind": "loop",
+  "loop_result": "indices",
+  "evaluated_line": 0,
+  "program": [
+    {
+      "text": "for i in range(1, limite):",
+      "options": [
+        "for i in range(1, limite):",
+        "for i in range(0, limite):",
+        "for i in range(2, limite):",
+        "for i in range(1, 4):"
+      ]
+    },
+    {
+      "text": "    proteger(padrao[i])",
+      "options": [
+        "    proteger(padrao[i])",
+        "    proteger(padrao[i - 1])"
+      ]
+    }
+  ],
+  "code_context": "Reescreva só o cabeçalho do loop.",
+  "code_examples": {
+    "Python": "for i in range(limite):",
+    "JavaScript": "for (let i = 0; i < limite; i++) {",
+    "C": "for (int i = 0; i < limite; i++) {",
+    "Java": "for (int i = 0; i < limite; i++) {"
+  },
+  "cases": [
+    {
+      "limite": 4,
+      "expected": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "description": "Com 4 golpes, protege os passos 0, 1, 2 e 3."
+    },
+    {
+      "limite": 5,
+      "expected": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "Com 5 golpes, protege os passos 0 a 4."
+    }
+  ],
+  "hints": [
+    "Qual é o primeiro índice de uma lista?",
+    "range(1, limite) começa em 1 e esquece o passo 0.",
+    "Comece em 0: for i in range(limite):"
+  ],
+  "action": "escudo_removido"
+}

@@ -1,0 +1,54 @@
+{
+  "id": "k3_ciclo",
+  "title": "2-4 · Kernel Loop: travar os dois anéis",
+  "objective": "Os dois anéis giram desencontrados. Monte o laço de proteção na ordem certa: ele deve proteger os passos 0 até ciclos - 1 e parar.",
+  "concept": "Ordem das instruções no laço",
+  "guided_mode": "blocks",
+  "code_kind": "none",
+  "blocks": [
+    {
+      "text": "i += 1",
+      "op": "count"
+    },
+    {
+      "text": "proteger(padrao[i % 4])",
+      "op": "action"
+    },
+    {
+      "text": "se i == ciclos: parar",
+      "op": "stop"
+    }
+  ],
+  "cases": [
+    {
+      "n": 4,
+      "expected": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "description": "Com ciclos = 4, protege os passos 0 a 3."
+    },
+    {
+      "n": 8,
+      "expected": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "description": "Com ciclos = 8, protege os passos 0 a 7."
+    }
+  ],
+  "hints": [
+    "A primeira proteção precisa usar i = 0.",
+    "Proteja antes de somar 1 a i.",
+    "Uma ordem que funciona: proteger, i += 1, parar."
+  ],
+  "action": "escudo_removido"
+}

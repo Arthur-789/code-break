@@ -19,11 +19,37 @@ static func validate(puzzle: Dictionary, language: String, source: String) -> Di
 			return _error(String(execution.error))
 		var expected: Variant = test_case.get("expected", false)
 		var actual: Variant = execution.value
-		var ok: bool = actual == expected
+		var ok: bool = values_equal(actual, expected)
 		results.append({"description": String(test_case.get("description", "")), "passed": ok, "actual": actual, "expected": expected})
 		if not ok and first_failure.is_empty():
-			first_failure = String(test_case.get("description", "")) + " (esperado: %s; obtido: %s)" % [str(expected), str(actual)]
+			first_failure = String(test_case.get("description", "")) + " (esperado: %s; obtido: %s)" % [display(expected), display(actual)]
 	return {"passed": first_failure.is_empty(), "results": results, "feedback": first_failure}
+
+
+## JSON numbers arrive as floats; compare them with the interpreter's ints, also inside lists.
+static func values_equal(actual: Variant, expected: Variant) -> bool:
+	if typeof(actual) == TYPE_ARRAY and typeof(expected) == TYPE_ARRAY:
+		if actual.size() != expected.size():
+			return false
+		for index in range(actual.size()):
+			if not values_equal(actual[index], expected[index]):
+				return false
+		return true
+	if typeof(actual) == TYPE_ARRAY or typeof(expected) == TYPE_ARRAY:
+		return false
+	return actual == expected
+
+
+## Shows whole-number floats from JSON as ints ("3", not "3.0").
+static func display(value: Variant) -> String:
+	if typeof(value) == TYPE_FLOAT and is_equal_approx(value, roundf(value)):
+		return str(int(value))
+	if typeof(value) == TYPE_ARRAY:
+		var parts: Array[String] = []
+		for item in value:
+			parts.append(display(item))
+		return "[" + ", ".join(parts) + "]"
+	return str(value)
 
 
 static func _error(message: String) -> Dictionary:
@@ -35,7 +61,11 @@ static func _run(puzzle: Dictionary, language: String, code: String, test_case: 
 		"assignment":
 			return _assignment(language, code, test_case)
 		"loop":
-			return _loop(language, code, test_case)
+			return _loop(language, code, test_case, String(puzzle.get("loop_result", "count")))
+		"while":
+			return _while(puzzle, language, code, test_case)
+		"list_index":
+			return _list_index(puzzle, language, code, test_case)
 		"condition":
 			return _condition(puzzle, language, code, test_case)
 	return {"valid": false, "error": "Estrutura de desafio desconhecida."}
@@ -64,7 +94,7 @@ static func _assignment(language: String, code: String, test_case: Dictionary) -
 	return {"valid": true, "value": left + right if parts.get_string(2) == "+" else left - right}
 
 
-static func _loop(language: String, code: String, test_case: Dictionary) -> Dictionary:
+static func _loop(language: String, code: String, test_case: Dictionary, result := "count") -> Dictionary:
 	var found: RegExMatch
 	var start := 0
 	var bound := 0
@@ -93,12 +123,195 @@ static func _loop(language: String, code: String, test_case: Dictionary) -> Dict
 			return {"valid": false, "error": "Compare i com limite na condição do loop: " + example}
 	var count := 0
 	var index := start
+	var visited: Array = []
 	while _compare(index, operator, bound) and count < 100:
+		visited.append(index)
 		count += 1
 		index += 1
 	if count >= 100 and _compare(index, operator, bound):
 		return {"valid": false, "error": "Loop excedeu o limite seguro de 100 iterações."}
-	return {"valid": true, "value": count}
+	return {"valid": true, "value": visited if result == "indices" else count}
+
+
+## while loop whose body adds one to `counter_var` (e.g. gerados) each turn (GDD v1.0 §8.3, 2-2).
+## A condition that never becomes false is reported as an infinite loop instead of hanging.
+static func _while(puzzle: Dictionary, language: String, code: String, test_case: Dictionary) -> Dictionary:
+	var found := _match("^while\\s+(.+?)\\s*:$", code) if language == "Python" else _match("^while\\s*(\\(.+\\))\\s*\\{?$", code)
+	var example := "while ativo and gerados < limite:" if language == "Python" else "while (ativo && gerados < limite) {"
+	if found == null:
+		return {"valid": false, "error": "Sintaxe de " + language + ": " + example}
+	var condition := found.get_string(1)
+	if language != "Python" and _closing_paren(condition) != condition.length() - 1:
+		return {"valid": false, "error": "Sintaxe de " + language + ": " + example}
+	var counter := String(puzzle.get("counter_var", "gerados"))
+	var variables := test_case.duplicate()
+	variables[counter] = 0
+	var limit := 50
+	for _turn in range(limit):
+		var evaluated := _eval_condition(condition, language, variables)
+		if not evaluated.valid:
+			return evaluated
+		if not bool(evaluated.value):
+			return {"valid": true, "value": int(variables[counter])}
+		variables[counter] = int(variables[counter]) + 1
+	return {"valid": false, "error": "Loop infinito: depois de %d voltas a condição ainda é verdadeira. Ela precisa ficar falsa em algum momento." % limit}
+
+
+## Boolean variables, comparisons between variables or numbers, negation and one kind of
+## connector (and/or) per expression. Names must exist in `variables`.
+static func _eval_condition(expression: String, language: String, variables: Dictionary) -> Dictionary:
+	var text := _strip_parens(expression)
+	var connectors := {"and": " and ", "or": " or "} if language == "Python" else {"and": "&&", "or": "||"}
+	for name in connectors:
+		var parts := _split_top_level(text, connectors[name])
+		if parts.size() > 1:
+			var other := "or" if name == "and" else "and"
+			if _split_top_level(text, connectors[other]).size() > 1:
+				return {"valid": false, "error": "Use só um tipo de conector (and ou or) nesta condição."}
+			var result: bool = name == "and"
+			for part in parts:
+				var sub := _eval_condition(part, language, variables)
+				if not sub.valid:
+					return sub
+				result = (result and bool(sub.value)) if name == "and" else (result or bool(sub.value))
+			return {"valid": true, "value": result}
+	var negation := "^not(?:\\s+|(?=\\())(.+)$" if language == "Python" else "^!\\s*(.+)$"
+	var negated := _match(negation, text)
+	if negated != null:
+		var inner := _eval_condition(negated.get_string(1), language, variables)
+		return inner if not inner.valid else {"valid": true, "value": not bool(inner.value)}
+	var comparison := _match("^([A-Za-z_]\\w*|-?\\d+)\\s*(>=|<=|==|!=|>|<)\\s*([A-Za-z_]\\w*|-?\\d+)$", text)
+	if comparison != null:
+		var left := _value_of(comparison.get_string(1), variables)
+		var right := _value_of(comparison.get_string(3), variables)
+		if not left.valid:
+			return left
+		if not right.valid:
+			return right
+		var op := comparison.get_string(2)
+		var outcome := int(left.value) != int(right.value) if op == "!=" else _compare(int(left.value), op, int(right.value))
+		return {"valid": true, "value": outcome}
+	if _match("^[A-Za-z_]\\w*$", text) != null:
+		var flag := _value_of(text, variables)
+		if flag.valid and typeof(flag.value) != TYPE_BOOL:
+			return {"valid": false, "error": "%s é um número; compare-o com outro valor." % text}
+		return flag
+	var python_word := language == "Python" and (text.contains("&&") or text.contains("||") or text.begins_with("!"))
+	var c_word := language != "Python" and (text.contains(" and ") or text.contains(" or ") or text.begins_with("not "))
+	if python_word or c_word:
+		return {"valid": false, "error": "Use a sintaxe lógica de " + language + "."}
+	return {"valid": false, "error": "Não entendi a condição \"%s\"." % text}
+
+
+static func _value_of(token: String, variables: Dictionary) -> Dictionary:
+	if _match("^-?\\d+$", token) != null:
+		return {"valid": true, "value": int(token)}
+	if token == "true" or token == "True":
+		return {"valid": true, "value": true}
+	if token == "false" or token == "False":
+		return {"valid": true, "value": false}
+	if not variables.has(token):
+		return {"valid": false, "error": "Variável desconhecida: " + token}
+	return {"valid": true, "value": variables[token]}
+
+
+## `lista[índice]` with +, -, %, parentheses, numbers, known integer variables and the
+## language's length form: len(x) in Python, x.length in JavaScript/Java, `tamanho` in any.
+## Out-of-range indexes are reported like a runtime error (the off-by-one of len(x)).
+static func _list_index(puzzle: Dictionary, language: String, code: String, test_case: Dictionary) -> Dictionary:
+	var list_name := String(puzzle.get("list_var", "lista"))
+	var text := code.strip_edges().trim_suffix(";").strip_edges()
+	var found := _match("^" + list_name + "\\s*\\[(.+)\\]$", text)
+	if found == null:
+		return {"valid": false, "error": "Escreva o acesso à lista, por exemplo: " + list_name + "[0]"}
+	var values: Array = test_case.get(list_name, [])
+	var variables := {}
+	for key in test_case:
+		if typeof(test_case[key]) == TYPE_INT or typeof(test_case[key]) == TYPE_FLOAT:
+			variables[key] = int(test_case[key])
+	variables["tamanho"] = values.size()
+	var evaluated := _index_expression(found.get_string(1), language, list_name, values.size(), variables)
+	if not evaluated.valid:
+		return evaluated
+	var index := int(evaluated.value)
+	if index < 0 and language == "Python" and index >= -values.size():
+		index += values.size()
+	if index < 0 or index >= values.size():
+		return {"valid": false, "error": "Índice %d fora da lista de tamanho %d: os índices vão de 0 a %d." % [int(evaluated.value), values.size(), values.size() - 1]}
+	return {"valid": true, "value": values[index]}
+
+
+static func _index_expression(expression: String, language: String, list_name: String, size: int, variables: Dictionary) -> Dictionary:
+	var tokens: Array[String] = []
+	var regex := RegEx.new()
+	regex.compile("len\\(\\s*\\w+\\s*\\)|\\w+\\.length|\\d+|[A-Za-z_]\\w*|[+\\-%()]|\\S")
+	for token in regex.search_all(expression):
+		tokens.append(token.get_string().replace(" ", ""))
+	var state := {"tokens": tokens, "position": 0, "language": language, "list": list_name, "size": size, "variables": variables, "error": ""}
+	var value := _parse_sum(state)
+	if not String(state.error).is_empty():
+		return {"valid": false, "error": state.error}
+	if int(state.position) < tokens.size():
+		return {"valid": false, "error": "Não entendi o índice \"%s\"." % expression.strip_edges()}
+	return {"valid": true, "value": value}
+
+
+static func _parse_sum(state: Dictionary) -> int:
+	var value := _parse_product(state)
+	while int(state.position) < state.tokens.size() and (state.tokens[state.position] == "+" or state.tokens[state.position] == "-"):
+		var op: String = state.tokens[state.position]
+		state.position = int(state.position) + 1
+		var right := _parse_product(state)
+		value = value + right if op == "+" else value - right
+	return value
+
+
+static func _parse_product(state: Dictionary) -> int:
+	var value := _parse_factor(state)
+	while int(state.position) < state.tokens.size() and state.tokens[state.position] == "%":
+		state.position = int(state.position) + 1
+		var right := _parse_factor(state)
+		if right == 0:
+			state.error = "Resto da divisão por zero."
+			return 0
+		value = posmod(value, right) if value >= 0 else value % right
+	return value
+
+
+static func _parse_factor(state: Dictionary) -> int:
+	if int(state.position) >= state.tokens.size():
+		state.error = "O índice está incompleto."
+		return 0
+	var token: String = state.tokens[state.position]
+	state.position = int(state.position) + 1
+	if token == "(":
+		var inner := _parse_sum(state)
+		if int(state.position) >= state.tokens.size() or state.tokens[state.position] != ")":
+			state.error = "Falta fechar o parêntese no índice."
+			return 0
+		state.position = int(state.position) + 1
+		return inner
+	if token == "-":
+		return -_parse_factor(state)
+	if token.is_valid_int():
+		return int(token)
+	var language: String = state.language
+	if token.begins_with("len("):
+		if language != "Python":
+			state.error = "len() é de Python. Em %s use %s." % [language, "tamanho" if language == "C" else state.list + ".length"]
+		elif token != "len(" + String(state.list) + ")":
+			state.error = "Use o tamanho de " + String(state.list) + "."
+		return int(state.size)
+	if token.ends_with(".length"):
+		if language != "JavaScript" and language != "Java":
+			state.error = ".length não existe em %s. Use %s." % [language, "len(" + String(state.list) + ")" if language == "Python" else "tamanho"]
+		elif token != String(state.list) + ".length":
+			state.error = "Use o tamanho de " + String(state.list) + "."
+		return int(state.size)
+	if state.variables.has(token):
+		return int(state.variables[token])
+	state.error = "Nome desconhecido no índice: " + token
+	return 0
 
 
 static func _condition(puzzle: Dictionary, language: String, code: String, test_case: Dictionary) -> Dictionary:

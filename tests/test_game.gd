@@ -22,7 +22,7 @@ func _run() -> void:
 	GameState = root.get_node("GameState")
 	Player = load("res://scripts/player_controller.gd")
 	var manager := Manager.new()
-	_expect(manager.puzzles.size() == 10, "all ten puzzle configurations load")
+	_expect(manager.puzzles.size() == 16, "all sixteen puzzle configurations load")
 	var correct := {
 		"t01_variaveis": {"bonus": "2"},
 		"t02_condicionais": {"operador": ">"},
@@ -106,7 +106,7 @@ func _run() -> void:
 	_expect(manager.submit("p01_ponte", correct["p01_ponte"]).passed, "manager submits P01")
 	_expect(manager.is_solved("p01_ponte"), "manager records P01 completion")
 	manager.submit("p03_escudo", correct["p03_escudo"])
-	manager.clear_boss_progress()
+	manager.clear_boss_progress(["p03_escudo", "p03_nucleo", "p03_bloqueio"])
 	_expect(manager.is_solved("p01_ponte") and not manager.is_solved("p03_escudo"), "boss reset preserves world progress")
 
 	var or_forms := {"Python": ["energia < 3 or escudo_ativo", "(escudo_ativo) or (energia <= 2)"], "JavaScript": ["energia < 3 || escudo_ativo"], "C": ["3 > energia || escudo_ativo"]}
@@ -118,6 +118,47 @@ func _run() -> void:
 	_expect(not CodeRunner.validate(manager.get_puzzle("p03_nucleo"), "Java", "!escudo_ativo || energia >= 3").passed, "p03_nucleo rejects or where and is needed")
 	_expect(not CodeRunner.validate(manager.get_puzzle("p03_bloqueio"), "C", "escudo_ativo || energia < 3 && escudo_ativo").passed, "compound rejects mixed connectors")
 	_expect(not CodeRunner.validate(manager.get_puzzle("r02_torreta"), "Java", "corrupcao >= 50").passed, "turret reprogram rejects the inclusive limit")
+
+	# --- Iteration 4 interpreter: while, list_index, loop indices, debug and blocks (GDD v1.0 §4.2) ---
+	var typed_cases := [
+		["p04_gerador", "Python", "while ativo and gerados < limite:", true, "while with stop condition"],
+		["p04_gerador", "JavaScript", "while (ativo && gerados < limite) {", true, "JavaScript while"],
+		["p04_gerador", "Java", "while (gerados < limite && ativo)", true, "while condition in either order"],
+		["p04_gerador", "Python", "while ativo:", false, "while without stop is reported as infinite"],
+		["p04_gerador", "Python", "while gerados < limite:", false, "while ignoring ativo fails the disabled case"],
+		["p04_gerador", "C", "while (ativo and gerados < limite) {", false, "C rejects Python connectors in while"],
+		["p04_gerador", "Python", "while ativo and gerados <= limite:", false, "while off-by-one fails"],
+		["p05_matriz", "Python", "lasers[len(lasers) - 1]", true, "last element with len - 1"],
+		["p05_matriz", "Python", "lasers[-1]", true, "Python negative index is equivalent"],
+		["p05_matriz", "Python", "lasers[len(lasers)]", false, "len(lasers) is out of range"],
+		["p05_matriz", "JavaScript", "lasers[lasers.length - 1];", true, "JavaScript length form"],
+		["p05_matriz", "C", "lasers[tamanho - 1]", true, "C uses the tamanho variable"],
+		["p05_matriz", "C", "lasers[len(lasers) - 1]", false, "C rejects len()"],
+		["p05_matriz", "Java", "lasers[lasers.length-1]", true, "Java length form"],
+		["p05_matriz", "JavaScript", "lasers[-1]", false, "JavaScript negative index is out of range"],
+		["k1_padrao", "Python", "padrao[i % 4]", true, "modulo index"],
+		["k1_padrao", "Python", "padrao[i % len(padrao)]", true, "modulo by the list length"],
+		["k1_padrao", "JavaScript", "padrao[i % padrao.length]", true, "JavaScript modulo by length"],
+		["k1_padrao", "Python", "padrao[i]", false, "index without modulo leaves the list"],
+		["k2_offbyone", "Python", "for i in range(limite):", true, "loop returns visited indices"],
+		["k2_offbyone", "Python", "for i in range(1, limite):", false, "range starting at 1 skips step 0"],
+		["k2_offbyone", "C", "for (int i = 0; i < limite; i++) {", true, "C loop visits 0..limite-1"],
+		["k2_offbyone", "Java", "for (int i = 1; i <= limite; i++) {", false, "shifted loop fails"],
+	]
+	for item in typed_cases:
+		_expect(CodeRunner.validate(manager.get_puzzle(item[0]), item[1], item[2]).passed == item[3], item[4] + ": " + item[2])
+	_expect(CodeRunner.validate(manager.get_puzzle("p04_gerador"), "Python", "while ativo:").feedback.begins_with("Loop infinito"), "infinite loop feedback is explicit")
+	_expect(CodeRunner.validate(manager.get_puzzle("p05_matriz"), "Python", "lasers[len(lasers)]").feedback.contains("fora da lista"), "out-of-range feedback is explicit")
+	_expect(CodeRunner.validate(manager.get_puzzle("p05_matriz"), "Python", "lasers[__import__('os')]").passed == false, "index parser rejects arbitrary names")
+	_expect(Validator.validate(manager.get_puzzle("p04_gerador"), {"line": 1, "text": "while ativo and gerados < limite:"}).passed, "debug mode accepts the fixed line")
+	_expect(Validator.validate(manager.get_puzzle("p04_gerador"), {"line": 0, "text": "gerados = 1"}).feedback.begins_with("A linha 1 não causava"), "debug mode explains a wrong line choice")
+	_expect(Validator.validate(manager.get_puzzle("k2_offbyone"), {"line": 0, "text": "for i in range(0, limite):"}).passed, "boss debug puzzle accepts the fixed range")
+	_expect(Validator.validate(manager.get_puzzle("r03_verme"), {"order": [2, 0, 1]}).passed, "blocks accept move, count, stop")
+	_expect(Validator.validate(manager.get_puzzle("r03_verme"), {"order": [1, 2, 0]}).passed, "blocks accept an equivalent order")
+	_expect(not Validator.validate(manager.get_puzzle("r03_verme"), {"order": [0, 1, 2]}).passed, "blocks reject the off-by-one order")
+	_expect(Validator.validate(manager.get_puzzle("k3_ciclo"), {"order": [1, 0, 2]}).passed, "boss blocks puzzle accepts protect, count, stop")
+	_expect(Validator.validate(manager.get_puzzle("p05_matriz"), {"indice": "len(lasers) - 1"}).passed and not Validator.validate(manager.get_puzzle("p05_matriz"), {"indice": "4"}).passed, "guided templates run through the interpreter")
+	_expect(CodeRunner.display(3.0) == "3" and CodeRunner.display([0.0, 1.0]) == "[0, 1]", "feedback shows whole numbers without decimals")
 
 	GameState.reset_run()
 	GameState.add_cells(20)

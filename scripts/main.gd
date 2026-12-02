@@ -357,7 +357,7 @@ func _on_player_died() -> void:
 	projectiles.clear()
 	if boss.state != boss.State.IDLE and boss.state != boss.State.DEFEATED:
 		boss.reset_encounter()
-		puzzle_manager.clear_boss_progress()
+		puzzle_manager.clear_boss_progress(boss.PUZZLES)
 		_remove_minions()
 		audio.switch_music("explore")
 		hud.show_status("PATCH caiu. O Guardião reiniciou; as salas anteriores continuam resolvidas.", 3.0)

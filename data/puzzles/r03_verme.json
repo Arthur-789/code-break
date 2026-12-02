@@ -1,0 +1,50 @@
+{
+  "id": "r03_verme",
+  "title": "Reprogramar · Verme de Laço",
+  "objective": "O Verme executa o ciclo na ordem errada e nunca para no passo certo. Reordene os blocos para ele dar exatamente n passos, começando no passo 0. Corrigido, ele congela como escada.",
+  "concept": "Ordem das instruções dentro do laço · reprogramação",
+  "guided_mode": "blocks",
+  "code_kind": "none",
+  "blocks": [
+    {
+      "text": "contar()          # i += 1",
+      "op": "count"
+    },
+    {
+      "text": "parar se i == n",
+      "op": "stop"
+    },
+    {
+      "text": "mover()           # dá o passo i",
+      "op": "action"
+    }
+  ],
+  "cases": [
+    {
+      "n": 3,
+      "expected": [
+        0,
+        1,
+        2
+      ],
+      "description": "Com n = 3, o Verme dá os passos 0, 1 e 2."
+    },
+    {
+      "n": 5,
+      "expected": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "description": "Com n = 5, dá os passos 0 a 4."
+    }
+  ],
+  "hints": [
+    "O primeiro passo precisa acontecer com i = 0.",
+    "Se contar vier antes de mover, o primeiro passo já é o 1.",
+    "Uma ordem que funciona: mover, contar, parar se i == n."
+  ],
+  "action": "reprogramar"
+}
