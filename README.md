@@ -44,13 +44,13 @@ O jogo usa resolução de referência **1280 × 720** e o renderizador **GL Comp
 | 1-3 Corredor Instável | Reprogramação e Torreta Firewall | `not sensor_ativo` (e reprogramações opcionais) | Lasers desligam; o drone vira plataforma |
 | 1-4 Arena do Firewall | Guardião em 3 fases | `not`, `and` com 3 células, `or` | Cada acerto abre uma janela para atacar o núcleo com o Pulso |
 
-PATCH tem um **Escudo de Cache** que absorve um golpe e se recarrega. **Células de energia** vêm de cápsulas, inimigos, reprogramações e projéteis rebatidos, e entram como valor real nos terminais. Cada sala é um checkpoint que restaura a vida; ao morrer na arena, só o Guardião reinicia. No menu de pausa é possível escolher a dificuldade (Normal ou Assistido), aumentar o texto do HUD, desligar o tremor de tela e reiniciar a sala.
+PATCH tem um **Escudo de Cache** que absorve um golpe e se recarrega. **Células de energia** vêm de cápsulas, inimigos, reprogramações e projéteis rebatidos, e entram como valor real nos terminais. Cada sala é um checkpoint que restaura a vida; ao morrer na arena, só o Guardião reinicia. No menu de pausa é possível escolher a dificuldade (Normal ou Assistido), aumentar o texto do HUD, desligar o tremor de tela e reiniciar a sala (na arena, o Guardião reinicia junto). As opções ficam salvas em `user://settings.cfg`. Menus e terminal abrem com foco de teclado: Enter ou Espaço confirmam.
 
 ## Terminais de programação
 
 Cada desafio oferece dois modos:
 
-- **Fragmentos:** escolha partes do código em uma lista e execute os casos de teste.
+- **Fragmentos:** escolha partes do código em uma lista e execute os casos de teste. Conforme o desafio, o modo guiado vira **Depurar** (escolha a linha com defeito e a correção) ou **Blocos** (reordene instruções com ▲ e ▼; sem modo escrito).
 - **Escrever código:** selecione **Python, JavaScript, C ou Java**, digite o trecho pedido e pressione **Executar**. O terminal mostra quais casos passaram e os valores esperados e obtidos.
 
 O rascunho escrito é guardado separadamente por desafio e linguagem enquanto a partida está aberta. Uma tentativa errada não causa dano nem altera o cenário. As dicas aparecem após a primeira tentativa.
@@ -94,7 +94,7 @@ godot --headless --path . --script res://tests/test_game.gd
 
 Os mesmos comandos funcionam no Linux e no macOS (bash). A cada push, o GitHub Actions roda essa suíte automaticamente com o Godot 4.7.2 ([.github/workflows/tests.yml](.github/workflows/tests.yml)).
 
-A suíte atual executa **275 verificações**: regras e sintaxe nas quatro linguagens (incluindo `while`, listas, Depuração e Blocos), regras de level design calculadas a partir da física de PATCH, travessias reais com teclas simuladas, kit de combate, inimigos, reprogramação, células, as 3 fases do Guardião, opções, HUD, progressão, combate, colisões e reinício. Para verificar legibilidade, controles e ritmo, siga [tests/MANUAL.md](tests/MANUAL.md). Os playtests com participantes externos ainda estão pendentes.
+A suíte atual executa **299 verificações**: regras e sintaxe nas quatro linguagens (incluindo `while`, listas, Depuração e Blocos), interface do terminal nos três modos, opções salvas, foco de teclado, regras de level design calculadas a partir da física de PATCH, travessias reais com teclas simuladas, kit de combate, inimigos, reprogramação, células, as 3 fases do Guardião, opções, HUD, progressão, combate, colisões e reinício. Para verificar legibilidade, controles e ritmo, siga [tests/MANUAL.md](tests/MANUAL.md). Os playtests com participantes externos ainda estão pendentes.
 
 Para gerar capturas locais de algumas telas, execute `godot --path . --script res://tests/capture_screens.gd`. As imagens ficam em `tmp/screenshots/` e não entram no Git.
 

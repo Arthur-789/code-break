@@ -177,6 +177,9 @@ func _restart_game() -> void:
 
 func _restart_room() -> void:
 	_resume_game()
+	# Restarting mid-fight must not be a free heal: the Guardian restarts as on death.
+	if _reset_boss_if_active():
+		hud.show_status("Sala reiniciada. O Guardião reiniciou; as salas anteriores continuam resolvidas.", 3.0)
 	_respawn()
 
 
@@ -355,15 +358,23 @@ func _on_player_died() -> void:
 	player.enabled = false
 	terminal_open = false
 	projectiles.clear()
-	if boss.state != boss.State.IDLE and boss.state != boss.State.DEFEATED:
-		boss.reset_encounter()
-		puzzle_manager.clear_boss_progress(boss.PUZZLES)
-		_remove_minions()
-		audio.switch_music("explore")
+	if _reset_boss_if_active():
 		hud.show_status("PATCH caiu. O Guardião reiniciou; as salas anteriores continuam resolvidas.", 3.0)
 	else:
 		hud.show_status("PATCH caiu. Voltando ao início da sala...", 2.0)
 	get_tree().create_timer(0.7).timeout.connect(_respawn)
+
+
+## Resets the Guardian fight (and its terminals) when it is under way. Returns true if it did.
+func _reset_boss_if_active() -> bool:
+	if boss.state == boss.State.IDLE or boss.state == boss.State.DEFEATED:
+		return false
+	boss.reset_encounter()
+	puzzle_manager.clear_boss_progress(boss.PUZZLES)
+	_remove_minions()
+	projectiles.clear()
+	audio.switch_music("explore")
+	return true
 
 
 func _respawn() -> void:

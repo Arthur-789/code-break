@@ -1,5 +1,7 @@
 extends Control
 
+const CodeRunner = preload("res://scripts/code_runner.gd")
+
 signal completed(action: String)
 signal failed
 signal closed
@@ -9,6 +11,7 @@ var puzzle_id := ""
 var puzzle: Dictionary = {}
 var answer: Dictionary = {}
 var hint_stage := 0
+var guided_kind := "fields"
 
 var title_label: Label
 var objective_label: Label
@@ -123,12 +126,12 @@ func _ready() -> void:
 	result_label = _make_label(17, Color("e6bd87"))
 	result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	result_label.custom_minimum_size.x = 850
-	result_label.custom_minimum_size.y = 60
+	result_label.custom_minimum_size.y = 40
 	stack.add_child(result_label)
 	hint_label = _make_label(16, Color("bde8da"))
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint_label.custom_minimum_size.x = 850
-	hint_label.custom_minimum_size.y = 36
+	hint_label.custom_minimum_size.y = 28
 	stack.add_child(hint_label)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -185,9 +188,43 @@ func open_puzzle(puzzle_manager: RefCounted, new_id: String) -> void:
 	code_context_label.text = String(puzzle.get("code_context", "Escreva somente a expressão que falta na condição."))
 	language_choice.select(["Python", "JavaScript", "C", "Java"].find(language))
 	code_edit.text = manager.get_code_draft(puzzle_id, language)
+	guided_kind = String(puzzle.get("guided_mode", "fields"))
+	mode_guided_button.text = {"debug": "DEPURAR", "blocks": "BLOCOS"}.get(guided_kind, "FRAGMENTOS")
+	mode_code_button.visible = String(puzzle.get("code_kind", "condition")) != "none"
+	_clear_fields()
+	match guided_kind:
+		"debug":
+			if not answer.has("line"):
+				answer = {"line": -1}
+			_build_debug_rows()
+		"blocks":
+			if not answer.has("order"):
+				answer = {"order": range(puzzle.get("blocks", []).size())}
+			_build_block_rows()
+		_:
+			_build_field_rows()
+	var summaries: Array[String] = []
+	for test_case in puzzle.get("cases", []):
+		summaries.append(_case_summary(test_case))
+	cases_label.text = "CASOS DE TESTE  /  " + "   •   ".join(summaries)
+	result_label.text = "Execute os testes; erros não custam vida."
+	hint_label.text = ""
+	execute_button.disabled = false
+	hint_button.visible = int(manager.attempts.get(puzzle_id, 0)) > 0
+	continue_button.hide()
+	_update_code_preview()
+	_set_guided_mode()
+	show()
+	_focus_first()
+
+
+func _clear_fields() -> void:
 	for child in fields_box.get_children():
 		fields_box.remove_child(child)
 		child.queue_free()
+
+
+func _build_field_rows() -> void:
 	for field in puzzle.get("fields", []):
 		var key := String(field.get("key", ""))
 		var row := HBoxContainer.new()
@@ -209,23 +246,135 @@ func open_puzzle(puzzle_manager: RefCounted, new_id: String) -> void:
 		choice.select(selected_index)
 		choice.item_selected.connect(_on_option_selected.bind(key, choice))
 		row.add_child(choice)
-	var summaries: Array[String] = []
-	for test_case in puzzle.get("cases", []):
-		summaries.append(_case_summary(test_case))
-	cases_label.text = "CASOS DE TESTE  /  " + "   •   ".join(summaries)
-	result_label.text = "Escolha fragmentos ou escreva código. Execute os testes; erros não custam vida."
-	hint_label.text = ""
-	execute_button.disabled = false
-	hint_button.visible = int(manager.attempts.get(puzzle_id, 0)) > 0
-	continue_button.hide()
+
+
+## Debug mode: pick the faulty line, then the replacement offered for that line.
+func _build_debug_rows() -> void:
+	_clear_fields()
+	var program: Array = puzzle.get("program", [])
+	var selected := int(answer.get("line", -1))
+	var lines := HBoxContainer.new()
+	lines.add_theme_constant_override("separation", 8)
+	fields_box.add_child(lines)
+	var caption := _make_label(18, Color("d5e4f3"))
+	caption.text = "Linha com defeito"
+	caption.custom_minimum_size.x = 160
+	lines.add_child(caption)
+	for index in range(program.size()):
+		var line_button := _make_button("LINHA %d" % (index + 1), Color("43536e"))
+		line_button.custom_minimum_size = Vector2(100, 36)
+		if index == selected:
+			line_button.text = "▶ LINHA %d" % (index + 1)
+			line_button.add_theme_color_override("font_color", Color("8cf4d4"))
+		line_button.pressed.connect(_on_debug_line.bind(index))
+		lines.add_child(line_button)
+	if selected >= 0 and selected < program.size():
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+		fields_box.add_child(row)
+		var label := _make_label(18, Color("d5e4f3"))
+		label.text = "Trocar por"
+		label.custom_minimum_size.x = 160
+		row.add_child(label)
+		var choice := OptionButton.new()
+		choice.custom_minimum_size = Vector2(560, 34)
+		choice.add_theme_font_size_override("font_size", 17)
+		var options: Array = program[selected].get("options", [])
+		var selected_index := 0
+		for index in range(options.size()):
+			choice.add_item(String(options[index]).strip_edges())
+			if String(options[index]) == String(answer.get("text", "")):
+				selected_index = index
+		choice.select(selected_index)
+		choice.item_selected.connect(_on_debug_text_selected.bind(options))
+		row.add_child(choice)
+
+
+func _on_debug_line(index: int) -> void:
+	var program: Array = puzzle.get("program", [])
+	answer = {"line": index, "text": String(program[index].get("text", ""))}
+	manager.save_draft(puzzle_id, answer)
+	_build_debug_rows()
 	_update_code_preview()
-	_set_guided_mode()
-	show()
+	for child in fields_box.get_child(0).get_children():
+		if child is Button and String(child.text).begins_with("▶"):
+			child.grab_focus()
+
+
+func _on_debug_text_selected(index: int, options: Array) -> void:
+	answer["text"] = String(options[index])
+	manager.save_draft(puzzle_id, answer)
+	_update_code_preview()
+
+
+## Blocks mode: reorder the blocks with up/down buttons (keyboard friendly).
+func _build_block_rows(focus_position := -1, focus_direction := 0) -> void:
+	_clear_fields()
+	var blocks: Array = puzzle.get("blocks", [])
+	var order: Array = answer.get("order", [])
+	for position in range(order.size()):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		fields_box.add_child(row)
+		var up := _make_button("▲", Color("43536e"))
+		up.custom_minimum_size = Vector2(52, 34)
+		up.disabled = position == 0
+		up.pressed.connect(_move_block.bind(position, -1))
+		row.add_child(up)
+		var down := _make_button("▼", Color("43536e"))
+		down.custom_minimum_size = Vector2(52, 34)
+		down.disabled = position == order.size() - 1
+		down.pressed.connect(_move_block.bind(position, 1))
+		row.add_child(down)
+		var label := _make_label(19, Color("d5e4f3"))
+		label.text = "%d.  %s" % [position + 1, String(blocks[int(order[position])].get("text", ""))]
+		row.add_child(label)
+		if position == focus_position:
+			(down if focus_direction > 0 else up).call_deferred("grab_focus")
+
+
+func _move_block(position: int, direction: int) -> void:
+	var order: Array = answer.get("order", []).duplicate()
+	var target := position + direction
+	if target < 0 or target >= order.size():
+		return
+	var moved: Variant = order[position]
+	order[position] = order[target]
+	order[target] = moved
+	answer = {"order": order}
+	manager.save_draft(puzzle_id, answer)
+	_build_block_rows(target, direction)
+	_update_code_preview()
+
+
+func _guided_instruction() -> String:
+	match guided_kind:
+		"debug":
+			return "Escolha a linha com defeito e a correção, depois execute os casos de teste."
+		"blocks":
+			return "Reordene os blocos com ▲ e ▼ e execute os casos de teste."
+	return "Escolha os fragmentos e execute os casos de teste."
+
+
+func _focus_first() -> void:
+	for node in fields_box.find_children("*", "BaseButton", true, false):
+		if not node.disabled:
+			node.grab_focus()
+			return
+	execute_button.grab_focus()
 
 
 func _case_summary(test_case: Dictionary) -> String:
 	var state := ""
-	if test_case.has("vidas"):
+	if test_case.has("lasers"):
+		state = "grade de %d lasers" % test_case.lasers.size()
+	elif test_case.has("padrao"):
+		state = "passo i = %d" % int(test_case.get("i", 0))
+	elif test_case.has("n"):
+		state = "n = %d" % int(test_case.n)
+	elif test_case.has("ativo") and test_case.has("limite"):
+		state = "%s, limite %d" % ["ativo" if bool(test_case.ativo) else "desativado", int(test_case.limite)]
+	elif test_case.has("vidas"):
 		state = "%d vidas" % int(test_case.vidas)
 	elif test_case.has("limite"):
 		state = "limite %d" % int(test_case.limite)
@@ -244,6 +393,8 @@ func _case_summary(test_case: Dictionary) -> String:
 	elif test_case.has("escudo_ativo"):
 		state = "escudo %s" % ("ligado" if bool(test_case.escudo_ativo) else "desligado")
 	var expected: Variant = test_case.get("expected", false)
+	if typeof(expected) == TYPE_ARRAY or typeof(expected) == TYPE_STRING:
+		return state + " → " + CodeRunner.display(expected)
 	if typeof(expected) == TYPE_INT or typeof(expected) == TYPE_FLOAT:
 		return state + " → %d" % int(expected)
 	return state + (" → ativa" if bool(expected) else " → não ativa")
@@ -255,7 +406,7 @@ func _set_guided_mode() -> void:
 	code_box.hide()
 	_paint_mode_button(mode_guided_button, true)
 	_paint_mode_button(mode_code_button, false)
-	result_label.text = "Escolha os fragmentos e execute os casos de teste."
+	result_label.text = _guided_instruction()
 
 
 func _set_code_mode() -> void:
@@ -294,10 +445,26 @@ func _on_option_selected(index: int, key: String, choice: OptionButton) -> void:
 
 
 func _update_code_preview() -> void:
-	var preview := String(puzzle.get("template", ""))
-	for key in answer:
-		preview = preview.replace("{" + String(key) + "}", String(answer[key]))
-	code_label.text = preview
+	match guided_kind:
+		"debug":
+			var lines: Array[String] = []
+			var selected := int(answer.get("line", -1))
+			var program: Array = puzzle.get("program", [])
+			for index in range(program.size()):
+				var text := String(answer.get("text", "")) if index == selected else String(program[index].get("text", ""))
+				lines.append("%s %d  %s" % ["▶" if index == selected else " ", index + 1, text])
+			code_label.text = "\n".join(lines)
+		"blocks":
+			var blocks: Array = puzzle.get("blocks", [])
+			var steps: Array[String] = []
+			for block_index in answer.get("order", []):
+				steps.append("    " + String(blocks[int(block_index)].get("text", "")))
+			code_label.text = "repetir:\n" + "\n".join(steps)
+		_:
+			var preview := String(puzzle.get("template", ""))
+			for key in answer:
+				preview = preview.replace("{" + String(key) + "}", String(answer[key]))
+			code_label.text = preview
 
 
 func _on_execute() -> void:
@@ -306,7 +473,7 @@ func _on_execute() -> void:
 		var case_results: Array[String] = []
 		for index in range(result.results.size()):
 			var case_result: Dictionary = result.results[index]
-			case_results.append(("✓ " if bool(case_result.passed) else "✕ ") + _case_summary(puzzle.cases[index]) + " (obtido: " + str(case_result.actual) + ")")
+			case_results.append(("✓ " if bool(case_result.passed) else "✕ ") + _case_summary(puzzle.cases[index]) + " (obtido: " + CodeRunner.display(case_result.actual) + ")")
 		cases_label.text = "TESTES  /  " + "   •   ".join(case_results)
 	if result.passed:
 		result_label.add_theme_color_override("font_color", Color("8cf4d4"))

@@ -18,7 +18,7 @@ O foco da avaliação continua sendo clareza das instruções, curva de aprendiz
 | Seleção guiada e escrita de trechos em quatro linguagens | Implementado | Casos de teste, feedback, dicas e rascunhos |
 | Animação procedural de PATCH, drones e Guardião | Implementado | Capturas locais e inspeção visual |
 | Menus, pausa, HUD, música e efeitos | Implementado | Build Windows e regressão |
-| Testes automatizados e CI | Implementado | 165 verificações passando em 02/12/2026; GitHub Actions a cada push |
+| Testes automatizados e CI | Implementado | 299 verificações passando em 04/12/2026; GitHub Actions a cada push |
 | Playtest com participantes externos | Pendente | Roteiro em [tests/MANUAL.md](tests/MANUAL.md); registro em [docs/playtests/rodada_01.md](docs/playtests/rodada_01.md) |
 | Arte final, ajuste de dificuldade e ritmo | Pendente | Decidir a partir dos playtests |
 
