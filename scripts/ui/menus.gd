@@ -22,22 +22,33 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_overlay = _overlay("CODE//BREAK", "Um mundo corrompido. Um código para reescrevê-lo.\n\nA / D: mover   ESPAÇO: pular   J: pulso   K / SHIFT: dash   E: terminal   ESC: pausar\n\nSetor 01 · Inicialização")
 	var title_buttons := _button_column(title_overlay, 520)
-	_add_button(title_buttons, "INICIAR", func(): start_requested.emit())
+	var start_button := _add_button(title_buttons, "INICIAR", func(): start_requested.emit())
 	title_difficulty_button = _add_button(title_buttons, "", _cycle_difficulty)
 	pause_overlay = _overlay("PAUSADO", "Sua tentativa no terminal fica preservada.")
 	var pause_buttons := _button_column(pause_overlay, 380)
-	_add_button(pause_buttons, "CONTINUAR", func(): resume_requested.emit())
+	var resume_button := _add_button(pause_buttons, "CONTINUAR", func(): resume_requested.emit())
 	difficulty_button = _add_button(pause_buttons, "", _cycle_difficulty)
 	text_button = _add_button(pause_buttons, "", func(): GameState.cycle_text_scale())
 	shake_button = _add_button(pause_buttons, "", func(): GameState.toggle_screen_shake())
 	_add_button(pause_buttons, "REINICIAR SALA", func(): restart_room_requested.emit())
 	victory_overlay = _overlay("SETOR 01 RESTAURADO", "PATCH religou o núcleo do Setor 01.\n\nVocê usou variáveis, comparações, negação, E e OU, reprogramou inimigos e venceu o Guardião do Firewall.")
 	var victory_buttons := _button_column(victory_overlay, 540)
-	_add_button(victory_buttons, "JOGAR NOVAMENTE", func(): restart_game_requested.emit())
+	var again_button := _add_button(victory_buttons, "JOGAR NOVAMENTE", func(): restart_game_requested.emit())
 	pause_overlay.hide()
 	victory_overlay.hide()
+	_focus_when_shown(title_overlay, start_button)
+	_focus_when_shown(pause_overlay, resume_button)
+	_focus_when_shown(victory_overlay, again_button)
+	start_button.call_deferred("grab_focus")
 	GameState.settings_changed.connect(_refresh_labels)
 	_refresh_labels()
+
+
+## Keyboard players can confirm with Enter/Space as soon as an overlay appears.
+func _focus_when_shown(overlay: Control, button: Button) -> void:
+	overlay.visibility_changed.connect(func():
+		if overlay.is_visible_in_tree():
+			button.grab_focus())
 
 
 func _cycle_difficulty() -> void:
