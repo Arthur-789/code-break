@@ -22,7 +22,9 @@ Este arquivo lista **tudo o que falta**, em cartões que uma pessoa pode pegar s
 - Loop que devolve os índices visitados (`scripts/code_runner.gd`).
 - Modos de validação **Depuração** e **Blocos**, e templates guiados avaliados pelo interpretador (`scripts/puzzle_validator.gd`).
 - 6 puzzles do Setor 02 em `data/puzzles/`: `p04_gerador`, `p05_matriz`, `r03_verme`, `k1_padrao`, `k2_offbyone`, `k3_ciclo`. O `t03_loops` foi atualizado para a sala 2-1.
-- **275 verificações** automatizadas passando.
+- **299 verificações** automatizadas passando.
+- **PZ-1:** interface dos modos Depuração e Blocos no terminal (`scripts/puzzle_ui.gd`), com resumos de casos para listas, `n` e `ativo/limite`, teclado e testes. Os 6 puzzles do Setor 02 já são solucionáveis pela interface.
+- Opções (dificuldade, texto, tremor) salvas em disco; foco de teclado em menus e terminal; reiniciar sala durante o Guardião reinicia o chefe (antes curava de graça).
 
 ---
 
@@ -110,7 +112,7 @@ godot --headless --path . --script res://tests/test_game.gd
 
 ### 🟠 Prioridade 2 — Setor 02 jogável (resto da Iteração 4)
 
-#### PZ-1 · Interface dos modos Depuração e Blocos no terminal (4.2)
+#### ✅ PZ-1 · Interface dos modos Depuração e Blocos no terminal (4.2) · CONCLUÍDO
 - **Papel:** PZ · **Tamanho:** M · **Depende de:** — · **Responsável:** ______
 - **Arquivos:** `scripts/puzzle_ui.gd`.
 - **O que fazer:** renderizar conforme `puzzle.guided_mode`:
@@ -231,7 +233,11 @@ godot --headless --path . --script res://tests/test_game.gd
 | ID | Item | Papel | Tam. |
 | --- | --- | --- | --- |
 | D-1 | A torreta reprogramada deveria mirar outros inimigos (hoje só para de atirar em PATCH) | ARQ | P |
-| D-2 | `GameState` não salva em disco: salvar setor, sala, opções e fragmentos em `user://` | ARQ | P |
+| D-2 | Opções já salvas em `user://settings.cfg`. Falta salvar setor, sala e fragmentos | ARQ | P |
+| D-6 | A escala de texto não vale para o terminal; só para o HUD | ARQ | P |
+| D-7 | Falta tela de título com "Sair" e opções fora da pausa (hoje só dificuldade) | ARQ | P |
+| D-8 | Texto da vitória e do título é fixo no Setor 01 (`menus.gd`); sai de `level.data` no ARQ-1 | ARQ | P |
+| D-9 | `PLANO_INICIAL.md` e `docs/ROADMAP.md` citam contagens antigas de testes (165/240) | GD | P |
 | D-3 | Desafio bônus dos fragmentos (+1 célula), adiado da Iteração 4 | PZ | M |
 | D-4 | Sons novos (pulso, parry, dash, escudo...) são sintetizados: substituir por sons autorais | ART | P |
 | D-5 | O drone de 1-2 patrulha perto da cápsula de x = 1720: avaliar no playtest se é injusto | GD | P |
