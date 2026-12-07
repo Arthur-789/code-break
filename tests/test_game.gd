@@ -20,6 +20,11 @@ func _initialize() -> void:
 func _run() -> void:
 	MainScene = load("res://scenes/main.tscn")
 	GameState = root.get_node("GameState")
+	# Never read or write the player's real options during tests.
+	GameState.persist = false
+	GameState.difficulty = "normal"
+	GameState.text_scale = 1.0
+	GameState.screen_shake = true
 	Player = load("res://scripts/player_controller.gd")
 	var manager := Manager.new()
 	_expect(manager.puzzles.size() == 16, "all sixteen puzzle configurations load")
@@ -440,6 +445,105 @@ func _run() -> void:
 	await create_timer(0.8).timeout
 	_expect(player.enabled and player.global_position.y < 700.0, "falling respawns PATCH")
 
+	# --- Terminal UI: debug and blocks modes, Sector 02 puzzles (GDD v1.0 §4.2) ---
+	var ui: Control = game.puzzle_ui
+	ui.open_puzzle(game.puzzle_manager, "p04_gerador")
+	_expect(ui.guided_kind == "debug" and ui.mode_code_button.visible and ui.mode_guided_button.text == "DEPURAR", "debug terminal shows its mode and keeps typed code")
+	_expect(ui.cases_label.text.contains("ativo, limite 3") and ui.cases_label.text.contains("desativado, limite 3"), "generator cases mention ativo and limite")
+	ui._on_execute()
+	_expect(not game.puzzle_manager.is_solved("p04_gerador") and ui.result_label.text.contains("Loop infinito"), "debug terminal rejects the untouched program")
+	ui._on_debug_line(0)
+	ui._on_debug_text_selected(1, ui.puzzle.program[0].options)
+	ui._on_execute()
+	_expect(not game.puzzle_manager.is_solved("p04_gerador") and ui.result_label.text.contains("A linha 1 não causava"), "debug terminal explains a wrong line")
+	ui._on_debug_line(1)
+	_expect(ui.code_label.text.contains("▶ 2"), "debug preview marks the chosen line")
+	ui._on_debug_text_selected(1, ui.puzzle.program[1].options)
+	ui.close()
+	ui.open_puzzle(game.puzzle_manager, "p04_gerador")
+	_expect(int(ui.answer.line) == 1 and String(ui.answer.text) == "while ativo and gerados < limite:", "debug choice is kept as a draft")
+	ui._on_execute()
+	_expect(game.puzzle_manager.is_solved("p04_gerador"), "debug terminal solves the generator puzzle")
+	ui.close()
+	ui.open_puzzle(game.puzzle_manager, "k2_offbyone")
+	ui._on_debug_line(0)
+	ui._on_debug_text_selected(1, ui.puzzle.program[0].options)
+	ui._on_execute()
+	_expect(game.puzzle_manager.is_solved("k2_offbyone") and ui.cases_label.text.contains("[0, 1, 2, 3]"), "debug terminal solves the off-by-one boss puzzle and shows lists")
+	ui.close()
+	game.puzzle_manager.clear_boss_progress(["k2_offbyone"])
+	ui.open_puzzle(game.puzzle_manager, "r03_verme")
+	_expect(ui.guided_kind == "blocks" and not ui.mode_code_button.visible and ui.cases_label.text.contains("n = 3"), "blocks terminal hides typed code and lists n")
+	ui._on_execute()
+	_expect(not game.puzzle_manager.is_solved("r03_verme"), "blocks terminal rejects the initial order")
+	ui._move_block(2, -1)
+	ui._move_block(0, 1)
+	_expect(ui.answer.order == [2, 0, 1] and ui.code_label.text.begins_with("repetir:"), "blocks can be reordered with up and down")
+	ui._move_block(0, -1)
+	_expect(ui.answer.order == [2, 0, 1], "blocks stay inside the list")
+	ui._on_execute()
+	_expect(game.puzzle_manager.is_solved("r03_verme"), "blocks terminal solves the worm puzzle")
+	ui.close()
+	ui.open_puzzle(game.puzzle_manager, "k3_ciclo")
+	ui._move_block(1, -1)
+	ui._on_execute()
+	_expect(game.puzzle_manager.is_solved("k3_ciclo"), "blocks terminal solves the boss ring puzzle")
+	ui.close()
+	ui.open_puzzle(game.puzzle_manager, "p05_matriz")
+	_expect(ui.guided_kind == "fields" and ui.cases_label.text.contains("grade de 5 lasers → B4"), "matrix cases describe lists and results")
+	ui.answer = {"indice": "len(lasers) - 1"}
+	ui._on_execute()
+	_expect(game.puzzle_manager.is_solved("p05_matriz"), "matrix terminal solves with the last index")
+	ui.close()
+	ui.open_puzzle(game.puzzle_manager, "k1_padrao")
+	_expect(ui.cases_label.text.contains("passo i = 9 → martelo_dir"), "pattern cases show the step and the expected blow")
+	ui.answer = {"indice": "i % 4"}
+	ui._on_execute()
+	_expect(game.puzzle_manager.is_solved("k1_padrao"), "pattern terminal solves with the remainder")
+	ui.close()
+	ui.open_puzzle(game.puzzle_manager, "t01_variaveis")
+	_expect(ui.guided_kind == "fields" and ui.mode_code_button.visible and ui.mode_guided_button.text == "FRAGMENTOS", "field terminals keep the original layout")
+	_expect(get_root_focus_is_inside(ui), "terminal gives keyboard focus to a control")
+	ui.close()
+
+	# --- Keyboard focus and options ---
+	game.menus.pause_overlay.show()
+	_expect(root.gui_get_focus_owner() != null and game.menus.pause_overlay.is_ancestor_of(root.gui_get_focus_owner()), "pause menu focuses a button for keyboard players")
+	game.menus.pause_overlay.hide()
+	GameState.persist = true
+	GameState.settings_path = "user://test_settings.cfg"
+	GameState.set_difficulty("assistido")
+	GameState.toggle_screen_shake()
+	GameState.cycle_text_scale()
+	GameState.difficulty = "normal"
+	GameState.screen_shake = true
+	GameState.text_scale = 1.0
+	GameState.load_settings()
+	_expect(GameState.difficulty == "assistido" and not GameState.screen_shake and GameState.text_scale == 1.25, "options are saved and loaded")
+	var bad_config := ConfigFile.new()
+	bad_config.set_value("options", "difficulty", "impossivel")
+	bad_config.set_value("options", "text_scale", 9.0)
+	bad_config.save("user://test_settings.cfg")
+	GameState.load_settings()
+	_expect(GameState.difficulty == "normal" and GameState.text_scale == 1.0, "invalid saved options fall back to defaults")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_settings.cfg"))
+	GameState.persist = false
+	GameState.difficulty = "normal"
+	GameState.screen_shake = true
+	GameState.text_scale = 1.0
+
+	# --- Restarting the room during the boss fight is not a free heal ---
+	game._start_game()
+	boss.reset_encounter()
+	game.puzzle_manager.submit("p03_escudo", correct["p03_escudo"])
+	boss.enter_arena()
+	game.player.health = 1
+	game._restart_room()
+	await create_timer(0.1).timeout
+	_expect(boss.state == boss.State.IDLE and not game.puzzle_manager.is_solved("p03_escudo"), "restarting the room resets the Guardian encounter")
+	boss.enter_arena()
+	boss.reset_encounter()
+
 	# --- Pause menu options (GDD v1.0 §9.1, §14) ---
 	game._pause_game()
 	_expect(paused and game.menus.pause_overlay.visible, "pause stops the world")
@@ -535,6 +639,11 @@ func _run_jump(game: Node, start: Vector2, dash: bool) -> float:
 	_hold(KEY_D, false)
 	var landed: Vector2 = game.player.global_position
 	return -1.0 if landed.y > 700.0 else landed.x
+
+
+func get_root_focus_is_inside(container: Control) -> bool:
+	var owner_control: Control = root.gui_get_focus_owner()
+	return owner_control != null and container.is_ancestor_of(owner_control)
 
 
 func _hold(keycode: Key, pressed: bool) -> void:
